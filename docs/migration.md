@@ -2,22 +2,22 @@
 
 [Design index](README.md) · [Testing](testing.md) · [Operations](operations.md)
 
-**Status:** Proposed sequence for review; no production actions authorized. Clean replacement with selective seeding. Downtime acceptable. Keep meaningful Minecraft world and approved external resources, not arbitrary legacy accounts. Each phase has a stop point and acceptance check; implement one phase at a time after approval.
+**Status:** Reviewed baseline for phased implementation; no production actions authorized. Clean replacement with selective seeding. Downtime acceptable. Keep meaningful Minecraft world and approved external resources, not arbitrary legacy accounts. Each phase has a stop point and acceptance check; implement one phase at a time after approval.
 
 ## 1. Sequence and deliverables
 
 | Phase | Work | Exit criteria |
 |---|---|---|
 | 0 — Review | Agree docs, resolve design defaults, create REP repo, record ADRs | Owner approval; open gates explicitly listed |
-| 1 — Foundation | npm workspace, TS/PHP skeleton, config, logging, error types, mock interfaces, Compose, CI | Local startup, lint/typecheck/build, no secrets |
-| 2 — Database | Initial SQL migration, migration runner, pool/transactions, fixtures, invariants/mutex, CLI scaffold | Fresh MySQL integration tests, repeated setup safe, no legacy import |
-| 3 — Authentication | Passwords, sessions, CSRF, registration, guest flow, recovery/setup tokens, lease transaction | Auth concurrency and security tests; operator setup link |
-| 4 — Domain and API | Nation CRUD/leadership/requests/open acceptance, identity link/unlink, state constraints, private HTTP contracts | All domain tests, API authorization, no SQL in PHP |
-| 5 — PHP frontend | Port existing pages and content, shared templates/API client, guest selection, status/error presentation | Existing appearance/content preserved; full browser flows in mock environment |
-| 6 — Worker and adapters | Queue/revision protocol, independent lanes, mock then real RCON/Discord, archive, provisioning intent, periodic sync | Failure-injection tests, real protocol gates in test guild/world |
+| 1 — Foundation | npm workspace, TS/PHP skeleton, config, trace-aware logging, unversioned contracts/version headers, error types, mock interfaces, Compose, CI | Local startup, lint/typecheck/build, no secrets |
+| 2 — Database | Initial SQL migration, migration runner, pool/transactions, fixtures, login metadata/history schema, invariants/mutex, CLI scaffold with offline help | Fresh MySQL integration tests, repeated setup safe, no legacy import |
+| 3 — Authentication | Fresh peppered passwords, login metadata, sessions, CSRF, registration, guest flow, recovery/setup tokens, lease transaction | Auth concurrency and security tests; operator setup link |
+| 4 — Domain and API | Nation CRUD/leadership/requests/open acceptance, identity link/unlink, state constraints, private unversioned HTTP contracts and header checks | All domain tests, API authorization, no SQL in PHP |
+| 5 — PHP frontend | Port existing pages and content, shared templates/API client, guest selection, status/error presentation and bounded firewall confirmation polling | Existing appearance/content preserved; full browser flows in mock environment |
+| 6 — Worker and adapters | Queue/revision protocol, independent lanes, mock then real RCON/Discord, archive, provisioning intent, fast outbox polling, periodic sync, Minecraft log-ingestion feasibility proof | Failure-injection tests, real protocol gates in test guild/world |
 | 7 — Bot and CLI | Existing commands, guild/role enforcement, CLI seeding, sync/adoption/blocked work | Command tests, no Administrator in test guild, owner recovery/seed workflows |
 | 8 — Agent and networking proof | Dedicated guard and timeout set, private agent, real source-IP and reboot/expiry tests in isolated environment | G-IP/G-SSH methodology proven; no production exposure changes yet |
-| 9 — Containers and manifests | Pin images, nonroot workloads, local PVs, probes, policies, Kustomize, release build | Compose smoke, manifest validation, staging rollout, documented configuration |
+| 9 — Containers and manifests | Pin images, nonroot workloads, local PVs, probes, policies, Kustomize, release build, controlled game upgrade script and backup/rollback rehearsal | Compose smoke, manifest validation, staging rollout, documented configuration |
 | 10 — Shared infrastructure | Private infra repo, safe host bootstrap, K3s node setup, staging ingress, portfolio container/route compatibility, router/DNS plan | Management access intact; cluster connectivity; G-SSH/G-TLS staging checks |
 | 11 — Final data/permissions | Inventory and owner approve seed, resources, world/whitelist, Discord permission changes, credentials and backup | Verified backup and approved plan; no destructive action before approval |
 | 12 — Controlled cutover | Stop legacy writers; protect game port; fresh DB, seed, migrate world, deploy, adopt/reconcile, route traffic | All production gates and acceptance; no unsafe management exposure |
@@ -34,7 +34,7 @@ Phases 3–7 may be split into smaller commits; tests and documentation accompan
 - Take fresh full DB backup and consistent world/server data backup; capture legacy configs, DNS/router/firewall state and Discord role/channel inventory. Verify readable restore on separate storage. Keep legacy files untouched. No production tokens or hashes in Git/chat.
 - Owner supplies selected seed users, verified identities, nation leadership/member assignments, colors, invite policy and resources to preserve. Intended names UPSR, Norwich, UIHR. Determine actual UIHR team identity; do not rely on duplicate display labels.
 - Confirm approved destructive plan for all Minecraft teams and explicitly mapped Discord resources only. Decide which old Discord channels to adopt/archive; unrelated resources remain untouched.
-- Provision new scoped secrets, rotate old service credentials as coordinated; no legacy pepper required. Remove Administrator from production bot only once target permissions and hierarchy validated in test guild and rollback understood.
+- Provision new scoped secrets, rotate old service credentials as coordinated; generate and securely back up fresh password pepper; no legacy pepper compatibility. Remove Administrator from production bot only once target permissions and hierarchy validated in test guild and rollback understood.
 - Freeze changes to gameplay and website for maintenance; publish downtime notice if useful. Disable automatic legacy restarts before stopping services.
 
 ## 3. Cutover order
@@ -43,7 +43,7 @@ Phases 3–7 may be split into smaller commits; tests and documentation accompan
 2. Close Minecraft public forwarding temporarily or ensure static deny guard installed and independently tested before game listener starts. Remove historical dynamic IP rules only after replacement guard validated; do not remove unrelated SSH rules. Keep public RCON closed.
 3. Bootstrap pinned K3s on wired Web then Minecraft, explicitly set interfaces, node names, encryption, node labels, private communication, storage and host firewall. If already staged, validate. Avoid 80/443 port conflicts: reserve Traefik placement on Web, stage alternate listener or disable legacy Apache only at controlled switch. Confirm both remote SSH paths and local PV directories.
 4. Create namespace, private policies, scoped secrets and retained volumes. Start fresh MySQL StatefulSet; run exclusive migration Job; verify schema and seeded mutex/target rows. Do not import legacy accounts or leases. Deploy backend and CLI; seed pending users and approved identities/nations using service operations. Seed mode suppresses destructive external operations until explicit approval. Create setup links only when ready to distribute.
-5. Copy approved Minecraft world/config into new volume, correct ownership, pin exact version, start host-network candidate with private RCON. Keep game public closed. Test world/whitelist/ops/bans and graceful restart. No automatic upgrade. Start firewall agent under static guard, empty set initially; verify private authenticated snapshot and expiry.
+5. Copy approved Minecraft world/config into new volume, correct ownership, pin exact version, start host-network candidate with private RCON. Keep game public closed. Test world/whitelist/ops/bans and graceful restart. No automatic upgrade. Enable log collector only if feasibility gate passed; start at explicit cursor, no historical import. Start firewall agent under static guard, empty set initially; verify private authenticated snapshot and expiry.
 6. Deploy worker with dry-run/no destructive mode and production bot with verified restricted permissions. Adopt approved existing Discord IDs through the worker-side CLI while its Discord lane is paused, verify owner mappings; inspect initial plan for Minecraft all-team cleanup. Owner approves, enable reconciliation and check applied revisions and actual roles/teams. Stop if ambiguous ownership or invalid names. Archive approved old channels using correct IDs only. Do not assume undo for Discord deletion.
 7. Deploy PHP, portfolio (if migrating), ingress; stage TLS and route tests. Activate DNS-only REP and dedicated game record/SRV, ddclient config, Cloudflare portfolio settings. Switch 80/443 to ingress after known-good path. Test both sites, original URLs and certificate trust; preserve portfolio route behavior. Do not retire old Apache/Certbot until replacement verified.
 8. Validate login and fresh lease via external client; prove unauthorized path blocked, RCON/agent private, IPv6 denied and SSH unaffected. Reopen public 25565 only after critical G-IP/G-SSH pass. Validate original game hostname from authorized real client; native whitelist still required. Run full acceptance checklist, including reset/link/role/teams and worker restart.
@@ -58,3 +58,7 @@ After new writes begin, reverting to legacy DB/world snapshot loses changes. Fre
 ## 5. Post-migration backlog
 
 Automated off-machine backups and restore drills, VPN-only SSH migration with VLAN review, state and extra leadership features, additional administration web UI, optional manual network authorize/revoke, email recovery, frontend redesign, and monitoring expansion only as justified. Close out documentation and credential rotation before calling initial migration complete. Keep minimal stack and revise ADRs if actual implementation differs from this draft.
+
+## 6. Revision 0.2 implementation gates
+
+Phase 1 establishes shared trace context, CLI help scaffold and internal contract headers. Phase 2 creates the fresh history table even if collection is deferred; phase 3 validates pepper and atomic login metadata; phase 6 proves vanilla log capture and enables it only if reliable enough; phase 8 validates fast login-to-firewall confirmation and failure behavior; phase 9 rehearses on-demand backup and game upgrade/rollback with a disposable world. Document measured outcomes. No IP-history retention job. Production upgrade automation is part of the initial operations deliverable, not the deferred scheduled backup system.

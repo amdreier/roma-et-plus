@@ -15,6 +15,7 @@ Test layers: pure validators/password/token helpers and domain rules; repository
 | T-A1 | Signup duplicate case variant, malformed username/password, unknown fields | Validation/unique conflict, no partial user |
 | T-A2 | Valid/invalid password, pending user, malformed hash, bounded concurrent hashing | Correct auth; no unhandled throw or resource exhaustion; generic failure |
 | T-A3 | Expired cookie, logout, reset, login/reset race | No revoked session survives, max 24h, no new session from old verified hash |
+| T-A6 | Login metadata and pepper | Successful session issuance updates last_login_at/count atomically; failed auth, rollback, reset and reuse do not increment; fresh random salts, wrong/missing pepper fail closed; malformed hash/version/parameter bounds enforced |
 | T-A4 | Cross-site login/logout/reset/leader POST, spoofed user ID, missing service key | Rejected; no state change |
 | T-A5 | Guest navigation and public roster | Initial login selection, guest read-only, no DB guest or mutation privileges |
 | T-A6 | Token generation, expiry, supersession, concurrent consume, GET prefetch | One successful consumption maximum; GET no effect; no plaintext stored/logged |
@@ -34,6 +35,7 @@ Test layers: pure validators/password/token helpers and domain rules; repository
 | T-N9 | Invalid state/nation composite relationship, invalid role/leader | DB constraint or transaction rejects |
 | T-N10 | CLI and web simultaneous mutation | Same mutex/invariants, no privilege path bypass |
 | T-I1 | Login valid IPv4, shared IP renewal, expiry, logout | 30-day lease union, logout no revoke; no stale allow on expired last lease |
+| T-I3 | Login-to-firewall latency, timeout, worker/agent outage | Fast due-job discovery; bounded postcommit wait ≤2s plus normal response overhead; no locks held during wait; login remains successful and pending accurately; subsequent refresh confirms only current covered lease |
 | T-I2 | Spoofed XFF/CF header, malformed/private IP, IPv6-only visitor | No unauthorized lease; website may still log in with diagnostic |
 | T-B1 | Wrong guild/channel/Trusted role, unauthorized slash commands | Reject before side effect; role checks explicit |
 | T-B2 | Whitelist command success/failure/ambiguous response | Native readback required; optional role applied only for explicit target after whitelist |
@@ -58,15 +60,18 @@ Test layers: pure validators/password/token helpers and domain rules; repository
 | T-S12 | Firewall snapshot stale, expired, malformed, duplicate IP, restart | Reject bad/stale; max valid expiry; no extension; current snapshot restores |
 | T-S13 | Atomic set update fails | Existing guard/lease timeouts remain, retry |
 | T-S14 | API commits mutation then HTTP response lost | Read current authoritative state; no double action by automatic retry |
+| T-S16 | Trace propagation and coalesced/retried work | Valid trace across PHP/backend/outbox/worker/agent, distinct request IDs and execution traces; preserve all originating job links; no raw secrets/IP history in logs |
 | T-S15 | Migration/seed rerun | Idempotent where promised; refuse incompatible/partial migration; no duplicate fixture data |
 
 ## 4. Real integration gates (before production)
 
-These tests require real protocols, not just mocks. Record versions, setup, expected and actual result in a private run log; keep sanitized test summary in repo. Failed gate blocks corresponding cutover.
+These tests require real protocols, not just mocks. Record versions, setup, expected and actual result in a private run log; keep sanitized test summary in repo. Failed mandatory gate blocks corresponding cutover; conditional collector failure defers that feature, not the core deployment.
 
 | Gate | Required evidence |
 |---|---|
 | G-MC | Exact pinned server/image/Java boots copied test world; native whitelist and online mode; RCON actual team identifiers, membership, UUID lookup, names/renames/offline behavior, color/display syntax, private clickable recovery and logging; unknown response parser fails closed. |
+| G-MC-LOG (conditional) | Real vanilla UUID/IP successful login correlation, concurrent players, rename, chat spoof, failed login, rotation/compression, midnight, collector restart, lost ACK, DB outage and gaps. Enable only if reliable; otherwise defer and document. |
+| G-MC-UPGRADE | Disposable copy: pin version/image/Java, graceful stop, verify full pre-upgrade backup, test target commands/log parser if enabled and rollback restoring data; no automatic update on ordinary restart. |
 | G-DC | Separate guild, restricted bot permissions (no Administrator), role hierarchy, private channel overwrite behavior, message history query, archive permissions, actual REST enumeration/pagination, provisioning intent recovery, slash commands; demonstrate unrelated role cannot be modified by REP. |
 | G-IP | External authorized and unauthorized IPv4 paths; ingress real IP; spoofed headers; denied IPv6; no alternate NodePort/forwarding bypass; expiry and established connection semantics; shared IP; set update failure; agent restart, host reboot and firewall reload fail closed. |
 | G-SSH | Current remote SSH through existing forwarding remains reachable on both hosts, Ethernet and intended Wi-Fi failover path; timed rollback verified before host changes. |
@@ -79,3 +84,11 @@ These tests require real protocols, not just mocks. Record versions, setup, expe
 ## 5. Acceptance checklist
 
 Release candidate passes CI, all critical application and sync tests, appropriate real gates, and documented review of deferred failures. Owner verifies seed data and explicit cleanup plan, screenshots or direct browser checks for unchanged frontend content, login/signup/guest, both account links and recovery, join/requests/leader/delete, private Discord archive, game status and authorization, `/whitelist`, operator CLI and independent process restarts. Verify no legacy writer remains active. Check public management ports from outside: RCON/agent/MySQL/K3s not reachable; SSH remains intentionally reachable. Record release tag, schema version, infrastructure revision and known limitations. Do not declare success based solely on green Kubernetes pods. No claim that tests in this document have already run.
+
+## 6. Additional v0.2 contract checks
+
+- CLI root and every nested/leaf command support help, --help and -h without config, network, DB or secrets; version and invalid argument exit codes deterministic.
+- Unversioned internal paths only, correct contract/release headers, incompatible or missing contract rejected before mutation, probes exempt; mixed deployment compatibility or coordinated maintenance tested.
+- Collector ingestion only accepts scoped credential and structured validated records, identical event replay is idempotent, conflicting event ID rejected; no state/lease mutation and no public history. Historical UUID lookup across link/unlink/rename, IPv4 and IPv6 normalization, no automatic history expiration.
+- Benchmark HMAC+scrypt concurrency and memory, verify pepper backup restoration in isolated environment; no pepper in logs, fixtures or DB.
+- Upgrade failure injection: missing backup, failed save, insufficient capacity, incompatible adapter, world load failure, rollback restores snapshot and old pinned runtime, maintenance guard and SSH preserved.

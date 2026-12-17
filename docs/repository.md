@@ -14,11 +14,12 @@ roma-et-plus/
     discord-bot/              # gateway, commands, events, private API client
     worker/                   # queue, lanes, reconcile, scheduler
     minecraft-agent/          # private HTTP, lease validation, nft adapter
+    minecraft-log-collector/  # conditional sidecar; native log ingestion
   packages/
     contracts/                # Zod schemas, DTOs, errors, color catalog
     database/                 # mysql2 pool, transaction helpers, migration runner
     integrations/             # Minecraft / Discord / agent interfaces + adapters
-    common/                   # only proven shared config/logging/lifecycle utilities
+    common/                   # only proven shared config/logging/trace/lifecycle utilities
   database/
     migrations/               # 001_initial.sql, subsequent numbered SQL
     fixtures/                 # synthetic test seeds only
@@ -52,6 +53,7 @@ Avoid shared package dumping ground; packages export stable small interfaces. Ba
 |---|---|
 | Runtime | Supported Node.js LTS, pinned version and image digest when implementing; PHP supported 8.x Apache image or equivalent |
 | Language | Strict TypeScript, ESM, standard `tsc`, no framework beyond Express |
+| CLI | Commander.js, nested command help and offline argument parsing |
 | Validation | Zod at all untrusted data boundaries |
 | DB | mysql2/promise, direct SQL; no ORM |
 | Discord | discord.js Gateway and REST modules |

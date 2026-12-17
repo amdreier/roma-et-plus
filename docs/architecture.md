@@ -17,6 +17,8 @@ flowchart TD
     Domain --> DB
     API -->|Status / verification / whitelist| MC[Minecraft]
     Worker[Integration worker] -->|Claim / desired state / metadata| DB
+    Collector[Optional Minecraft log sidecar] -->|Scoped event ingestion| API
+    MC -->|Read-only persistent logs| Collector
     Worker -->|REST| Discord
     Worker -->|RCON teams| MC
     Worker -->|Authenticated lease snapshot| Agent[Firewall agent]
@@ -29,11 +31,12 @@ The CLI executes in the backend image under restricted operator access. Its dire
 | Process | Responsibilities | Explicitly not responsible for |
 |---|---|---|
 | PHP frontend | HTML, templates, form routing, secure cookie transport, guest selection, escaping, redirects | SQL, password verification, deciding nation authorization |
-| Backend | Session and token authority, domain validation, transactions, queries, outbox creation, private API, bounded interactive RCON calls | Discord Gateway connection, continuous external reconciliation |
+| Backend | Session and token authority, activity ingestion, domain validation, transactions, queries, outbox creation, private API, bounded interactive RCON calls | Discord Gateway connection, continuous external reconciliation |
 | Discord bot | Guild-scoped slash commands, command authorization, response transport, relevant guild/member events | SQL mutations, direct nation role/channel management |
 | Worker | Durable outbox claims, integration state, retries, external reconciliation, periodic scheduling | Website auth, independent decisions about membership |
 | Firewall agent | Validate authoritative lease snapshot, update dedicated host sets, report applied revision/health | Issue leases, arbitrary firewall rules or shell commands, MySQL access |
 | Minecraft | Vanilla Java gameplay, online-mode UUIDs, native whitelist, RCON | Website authentication, database ownership |
+| Minecraft login collector (conditional) | Parse successful native login records, durable cursor, retry deduplicated events | DB/RCON access, network authorization, website identity verification |
 | MySQL | Durable state, transactional invariants, sessions, outbox, integration metadata | External networking or process orchestration |
 | CLI | Owner operations using shared domain services, dry-run plans, seeding, diagnosis | General SQL console, separate admin web service |
 
@@ -49,6 +52,7 @@ The CLI executes in the backend image under restricted operator access. Its dire
 | Discord managed role/channel ownership | Persisted mapping + approved provisioning intent | Actual Discord IDs and channel state |
 | Archive messages | Discord | Minimal archive metadata in MySQL |
 | Native Minecraft whitelist, operators, bans, world | Minecraft | Status observations only; no second whitelist authority |
+| Minecraft login history | Observed authenticated server events, persisted in MySQL by backend | Historical UUID/name/IP observations; association via current verified link only |
 | IP access | MySQL active lease union | Applied nftables sets and generation |
 | Configuration | Git manifests + provisioned environment | Runtime deployments |
 
@@ -61,6 +65,7 @@ Leaving Discord or changing an external username does not change website nation 
 | Browser → ingress/PHP | HTTPS | Opaque session cookie, CSRF protection, origin policy |
 | PHP → API | ClusterIP HTTP | Dedicated frontend service credential; forwards user token separately and verified client IP for login, network status and abuse limiting |
 | Bot → API | ClusterIP HTTP | Separate bot credential and caller Discord ID from authenticated interaction |
+| Collector → API | Private scoped HTTP or HTTPS | Dedicated ingestion credential; only login-event route, no session or domain mutation privilege |
 | API/CLI → DB | Private ClusterIP MySQL | Backend scoped SQL user, CLI in same trusted runtime |
 | Worker → DB | Private MySQL | Distinct read-domain/write-integration permissions |
 | API/worker → Minecraft | Private RCON TCP | RCON secret; host firewall and source restrictions; no public forwarding |
@@ -84,8 +89,13 @@ Routes authenticate and validate runtime inputs, call domain services, and trans
 | Minecraft down | Nation mutations commit; team work retries; interactive links/whitelist report unavailable |
 | Agent down | Existing kernel timeouts remain; new IP leases pending; static deny remains |
 | MySQL down | No new authoritative state or valid session checks; no destructive reconciliation from failed reads; existing firewall leases expire normally |
+| Login collector down | Game and web remain available; resume from durable cursor, surface gaps; no access-policy effect |
 | Worker crashes after remote call | Claim recoverable; read-before-retry or ambiguous resource recovery, never assume exactly-once |
 | Web node fails | Control plane and DB unavailable; game may continue on already-running Minecraft node subject to existing leases; no failover promise |
 | Minecraft node fails | Game and firewall unavailable; web remains independently functional where dependencies allow |
 
 Each process runs as a single initial replica. Worker lanes for Minecraft, Discord, and firewall make progress independently with bounded concurrency. Bot and worker share Discord rate-limit budget; coordinate by conservative throttles and response handling, not an extra service. Rollout strategy avoids overlapping singleton worker/agent/bot processes. Durable queue semantics remain safe after ordinary crashes; remote calls without fencing cannot be made exactly-once.
+
+## 6. Correlation and release compatibility
+
+At trusted entry points (PHP, bot interactions, CLI, scheduler and collector), generate trace context. Internal HTTP calls propagate W3C `traceparent` and unique `X-Request-ID`; Node uses AsyncLocalStorage and PHP uses per-request context. Every structured log includes trace/request context where applicable; startup and periodic activity get their own context. Outbox rows preserve originating trace ID; worker passes have a separate execution trace and record covered job IDs/revisions. RCON/Discord adapters log safe operation metadata under that context, without forwarding secrets or inventing external trace support. See [API](api.md) and [operations](operations.md). Unversioned routes use contract and release headers; incompatible releases require coordinated stop/update/start or proven backward compatibility.

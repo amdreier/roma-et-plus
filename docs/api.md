@@ -4,7 +4,7 @@
 
 ## 1. Transport and conventions
 
-Private `/v1` API, JSON UTF-8; no general browser access or public CORS. PHP routes render HTML and submit POST forms even when calling PATCH/DELETE internally. Every non-health API route authenticates the calling service with `Authorization: Bearer <service-secret>`; frontend separately forwards the user's opaque credential in `X-REP-Session` (never a UID asserted by PHP). Bot service credential cannot use frontend-only routes. Backend checks session validity, authorization and runtime schemas independently. For routes requiring source-based abuse limits or network status, PHP forwards only a verified client IPv4 in a dedicated service header (or omits it when unavailable); the login route carries the same verified value in its body. Service headers, request bodies and tokens are never logged. Private backend address provided by configuration, no client-controlled destination. Bounded request body (initially 16 KiB), timeout, correlation ID propagated; validate or generate request ID. No automatic retry of ambiguous mutation requests. IDs are integers for domain IDs, strings for Discord/UUID/revisions. JSON responses use camelCase and UTC ISO 8601 times.
+Private unversioned API, JSON UTF-8; no general browser access or public CORS. PHP routes render HTML and submit POST forms even when calling PATCH/DELETE internally. Every non-health API route authenticates the calling service with `Authorization: Bearer <service-secret>`; frontend separately forwards the user's opaque credential in `X-REP-Session` (never a UID asserted by PHP). Bot and collector service credentials cannot use frontend-only routes; collector may use only its ingestion route. Backend checks session validity, authorization and runtime schemas independently. For routes requiring source-based abuse limits or network status, PHP forwards only a verified client IPv4 in a dedicated service header (or omits it when unavailable); the login route carries the same verified value in its body. Service headers, request bodies and tokens are never logged. Private backend address provided by configuration, no client-controlled destination. Bounded request body (initially 16 KiB), timeout; propagate validated trace/request IDs as described below. No automatic retry of ambiguous mutation requests. IDs are integers for domain IDs, strings for Discord/UUID/revisions and BIGINT counts. JSON responses use camelCase and UTC ISO 8601 times.
 
 Success envelope `{ "data": ... }`, optional `meta` for pagination/status. Error envelope `{ "error": { "code": "NATION_FULL_OR_CONFLICT", "message": "...", "requestId": "...", "fields": { ... } } }`; example code illustrative. Stable error codes used by frontend, not raw SQL/RCON text. No stack traces to clients. 200 successful read/update, 201 created, 202 accepted for private delivery requests (not proof the player received a message), 204 successful deletion/logout with no body, 400 malformed, 401 missing/invalid auth, 403 forbidden, 404 not found (may conceal inaccessible resource), 409 conflict, 422 invalid input, 429 rate limit with Retry-After, 503 dependency unavailable, 504 timeout/uncertain outcome. For desired state committed with pending sync use normal success status and explicit integration status, not 503.
 
@@ -14,32 +14,32 @@ G = guest permitted; U = authenticated user; L = current nation leader. All requ
 
 | Method/path | Access | Request | Result / behavior |
 |---|---|---|---|
-| POST `/v1/auth/signup` | G | username, password | 201 user summary; no session; conflict for duplicate name. |
-| POST `/v1/auth/login` | G | username, password, clientIpv4 (from trusted ingress only) | 200 opaque sessionToken, expiresAt, user, network status; password failure generic. If no trustworthy IPv4, login may succeed without lease and report unavailable. |
-| POST `/v1/auth/logout` | U | empty | 204; revoke current session; frontend clears cookie even if session already invalid. |
-| GET `/v1/me` | U | — | Current account and links, nation/state affiliation, leadership derived, session expiry. |
-| POST `/v1/auth/recovery/minecraft` | G | username | Generic 202 response regardless of account/link/online state; bounded private delivery attempt with rate limit. No lease. |
-| POST `/v1/auth/reset-token/check` | G | token | Validity result only; does not consume; rate-limited. |
-| POST `/v1/auth/reset-password` | G | token, password | 204; consume atomically, revoke sessions. |
-| POST `/v1/me/discord/challenge` | U | discordUsername | 201 raw token and expiry; one outstanding challenge. |
-| POST `/v1/me/minecraft/challenge` | U | minecraftUsername | 202 private link delivery accepted; return definite failure or uncertain delivery accurately; no token in response. |
-| POST `/v1/me/minecraft/confirm` | U | token | 200 verified account; token belongs to current user. |
-| DELETE `/v1/me/discord` | U | — | 204; unlink and queue cleanup; already unlinked safe. |
-| DELETE `/v1/me/minecraft` | U | — | 204; unlink and queue cleanup. |
-| GET `/v1/nations` | G | optional page/limit (bounded) | Nation summaries and roster data; no external IDs or internal credential metadata. |
-| GET `/v1/nations/:id` | G | — | Nation detail, members, leader, invite policy; pending applicants visible only to leader or applicant (own request). |
-| POST `/v1/nations` | U | identifier, displayName?, color, inviteOnly | 201; creates nation and leader membership. |
-| PATCH `/v1/nations/:id` | L | displayName?, color?, inviteOnly? (at least one) | 200; opening atomically accepts eligible requests. identifier immutable. |
-| DELETE `/v1/nations/:id` | L | — | 204; PHP requires explicit confirmation; durable external cleanup. |
-| POST `/v1/nations/:id/members` | U | empty | 200; join open nation as self. |
-| DELETE `/v1/nations/:id/members/:uid` | U/L | — | 204; self-leave or leader kicks nonleader. |
-| PUT `/v1/nations/:id/leader` | L | userId | 200; transfer to existing member. |
-| PUT `/v1/nations/:id/requests/me` | U | empty | 200; replace pending request, only invite-only. |
-| DELETE `/v1/nations/:id/requests/:uid` | U/L | — | 204; applicant cancels own, leader rejects; must match target nation. |
-| POST `/v1/nations/:id/requests/:uid/accept` | L | empty | 200; recheck unaffiliated and current request. |
-| GET `/v1/server/status` | G | — | online/offline/unknown, optional player counts, observedAt; cached briefly. |
-| GET `/v1/me/network` | U | verified clientIpv4 via trusted service header | Lease expiry and applied/pending/unknown/not-authorized, no other IP records. |
-| GET `/v1/me/sync` | U | — | Last observed integration revision/status for relevant services, explicitly global if only global revision known. |
+| POST `/auth/signup` | G | username, password | 201 user summary; no session; conflict for duplicate name. |
+| POST `/auth/login` | G | username, password, clientIpv4 (from trusted ingress only) | 200 opaque sessionToken, expiresAt, user, network status; record successful login metadata, wait at most 2s after commit for relevant firewall confirmation; password failure generic. If no trustworthy IPv4, login may succeed without lease and report unavailable. |
+| POST `/auth/logout` | U | empty | 204; revoke current session; frontend clears cookie even if session already invalid. |
+| GET `/me` | U | — | Current account and links, nation/state affiliation, leadership derived, session expiry. |
+| POST `/auth/recovery/minecraft` | G | username | Generic 202 response regardless of account/link/online state; bounded private delivery attempt with rate limit. No lease. |
+| POST `/auth/reset-token/check` | G | token | Validity result only; does not consume; rate-limited. |
+| POST `/auth/reset-password` | G | token, password | 204; consume atomically, revoke sessions. |
+| POST `/me/discord/challenge` | U | discordUsername | 201 raw token and expiry; one outstanding challenge. |
+| POST `/me/minecraft/challenge` | U | minecraftUsername | 202 private link delivery accepted; return definite failure or uncertain delivery accurately; no token in response. |
+| POST `/me/minecraft/confirm` | U | token | 200 verified account; token belongs to current user. |
+| DELETE `/me/discord` | U | — | 204; unlink and queue cleanup; already unlinked safe. |
+| DELETE `/me/minecraft` | U | — | 204; unlink and queue cleanup. |
+| GET `/nations` | G | optional page/limit (bounded) | Nation summaries and roster data; no external IDs or internal credential metadata. |
+| GET `/nations/:id` | G | — | Nation detail, members, leader, invite policy; pending applicants visible only to leader or applicant (own request). |
+| POST `/nations` | U | identifier, displayName?, color, inviteOnly | 201; creates nation and leader membership. |
+| PATCH `/nations/:id` | L | displayName?, color?, inviteOnly? (at least one) | 200; opening atomically accepts eligible requests. identifier immutable. |
+| DELETE `/nations/:id` | L | — | 204; PHP requires explicit confirmation; durable external cleanup. |
+| POST `/nations/:id/members` | U | empty | 200; join open nation as self. |
+| DELETE `/nations/:id/members/:uid` | U/L | — | 204; self-leave or leader kicks nonleader. |
+| PUT `/nations/:id/leader` | L | userId | 200; transfer to existing member. |
+| PUT `/nations/:id/requests/me` | U | empty | 200; replace pending request, only invite-only. |
+| DELETE `/nations/:id/requests/:uid` | U/L | — | 204; applicant cancels own, leader rejects; must match target nation. |
+| POST `/nations/:id/requests/:uid/accept` | L | empty | 200; recheck unaffiliated and current request. |
+| GET `/server/status` | G | — | online/offline/unknown, optional player counts, observedAt; cached briefly. |
+| GET `/me/network` | U | verified clientIpv4 via trusted service header | Lease expiry and applied/pending/unknown/not-authorized (with safe delayed/degraded indicator), no other IP records. |
+| GET `/me/sync` | U | — | Last observed integration revision/status for relevant services, explicitly global if only global revision known. |
 
 All token checks use POST; no GET reset-token API route is registered. Public pages use a session token only if present; invalid/expired token is treated as guest on read-only views after clearing cookie. API uses 401 for protected actions.
 
@@ -49,17 +49,17 @@ Bot validates guild ID, configured command channel restrictions and Trusted/owne
 
 | Route | Request | Behavior |
 |---|---|---|
-| POST `/v1/bot/verify` | guildId, discordId, discordUsername, websiteUsername, token | Verify latest challenge, expected username and token; unique snowflake; queue role reconciliation. |
-| POST `/v1/bot/reset-password` | guildId, discordId | Resolve linked account by ID; create token and return private reset URL to bot; generic failure if no association. |
-| POST `/v1/bot/whitelist` | guildId, callerDiscordId, minecraftUsername, optional whitelistedRoleTargetId, authorization evidence from bot | Verify configured role/owner policy at bot boundary; backend accepts only trusted bot caller, validates target membership and input; RCON add + verify native whitelist; if requested enqueue durable optional role action. Return whitelist confirmed separately from role pending. |
-| GET `/v1/bot/status` | — | Same server status contract. |
-| POST `/v1/bot/member-event` | guildId, discordId, event enum join/leave/profile-change | Hint to reconcile; does not mutate desired nation membership or unlink. Cached username update only after trustworthy observation. |
+| POST `/bot/verify` | guildId, discordId, discordUsername, websiteUsername, token | Verify latest challenge, expected username and token; unique snowflake; queue role reconciliation. |
+| POST `/bot/reset-password` | guildId, discordId | Resolve linked account by ID; create token and return private reset URL to bot; generic failure if no association. |
+| POST `/bot/whitelist` | guildId, callerDiscordId, minecraftUsername, optional whitelistedRoleTargetId, authorization evidence from bot | Verify configured role/owner policy at bot boundary; backend accepts only trusted bot caller, validates target membership and input; RCON add + verify native whitelist; if requested enqueue durable optional role action. Return whitelist confirmed separately from role pending. |
+| GET `/bot/status` | — | Same server status contract. |
+| POST `/bot/member-event` | guildId, discordId, event enum join/leave/profile-change | Hint to reconcile; does not mutate desired nation membership or unlink. Cached username update only after trustworthy observation. |
 
-`/help` is local, no API call. No other bot commands in v1. Optional whitelist role is applied only to the explicitly selected Discord member; never infer a Discord identity from a Minecraft name. Exact existing command option labels and channel policy to be checked in implementation against legacy UI.
+`/help` is local, no API call. No other bot commands in the initial release. Optional whitelist role is applied only to the explicitly selected Discord member; never infer a Discord identity from a Minecraft name. Exact existing command option labels and channel policy to be checked in implementation against legacy UI.
 
 ## 4. Integration contracts
 
-Agent private API (worker credential only): `PUT /v1/leases` accepts `{revision: "123", leases: [{ip: "203.0.113.4", expiresAt: "..."}]}` (example documentation IP); atomic replace for active IPv4 union, reply `{appliedRevision, appliedAt, count}` only after kernel update verified. `GET /v1/leases/status` returns revision, health and aggregate counts, no public list. Agent rejects invalid, excessive or stale snapshots and never extends beyond provided absolute expiry. See synchronization for boot/revision semantics.
+Agent private API (worker credential only): `PUT /leases` accepts `{revision: "123", leases: [{ip: "203.0.113.4", expiresAt: "..."}]}` (example documentation IP); atomic replace for active IPv4 union, reply `{appliedRevision, appliedAt, count}` only after kernel update verified. `GET /leases/status` returns revision, health and aggregate counts, no public list. Agent rejects invalid, excessive or stale snapshots and never extends beyond provided absolute expiry. See synchronization for boot/revision semantics.
 
 Minecraft and Discord adapters expose typed methods rather than public HTTP endpoints; see synchronization. All external calls have deadline and typed outcome (`confirmed`, `retryable`, `ambiguous`, `permanent`); transport success alone is not domain success.
 
@@ -80,4 +80,14 @@ Minecraft and Discord adapters expose typed methods rather than public HTTP endp
 }
 ```
 
-Only public website IDs and intended roster names exposed. `displayName` is resolved fallback in read models, nullable in mutation/storage. Sync may be conservative global status, not a fabricated per-user confirmation. For mutations requiring user confirmation PHP renders a confirmation form and uses CSRF; no GET side effects. Status endpoints expose no internal errors or identifiers. Health endpoints `/health/live`, `/health/ready` are private to cluster/probes; no authentication for minimal probe payload, network-restricted.
+Only public website IDs and intended roster names exposed. `displayName` is resolved fallback in read models, nullable in mutation/storage. Sync may be conservative global status, not a fabricated per-user confirmation. For mutations requiring user confirmation PHP renders a confirmation form and uses CSRF; no GET side effects. Public status payloads expose no internal errors or sensitive identifiers; safe request IDs remain available for troubleshooting. Health endpoints `/health/live`, `/health/ready` are private to cluster/probes; no authentication for minimal probe payload, network-restricted.
+
+## 6. Version and trace headers
+
+All internal HTTP clients send `X-REP-API-Version: 1` (contract version, independent of release) and `X-REP-Client-Version` (release). Servers return `X-REP-API-Version` and `X-REP-Service-Version`. Use one contract version per service interface initially; validate required headers on non-health internal routes, reject unsupported or missing contract with 400 and stable `API_VERSION_UNSUPPORTED` or `API_VERSION_REQUIRED`, before mutations. Health probes exempt; no version fields in JSON bodies or `/v1` route aliases. Keep shared schemas and test compatible clients; coordinate incompatible deployments, with maintenance downtime if necessary. Schema migration version is distinct.
+
+W3C `traceparent` carries the 16-byte trace ID and 8-byte parent span ID; validate format and reject all-zero IDs. Generate new context at public ingress/application boundaries, do not trust internet-provided correlation metadata. Authenticated internal callers propagate trace context and a new `X-Request-ID` for each HTTP hop; receiving service validates or replaces invalid values and echoes its request ID in the response. Logs and errors carry safe correlation metadata only; never log entire headers. For RCON or external REST use local adapter spans, not private headers sent to third parties.
+
+## 7. Conditional Minecraft activity ingestion
+
+`POST /minecraft/logins` is private, accessible only with a separate collector credential (not frontend, bot or agent credentials). Accept one event per call initially: `{eventId, minecraftUuid, username, ip, loggedInAt}`. UUID is canonical, username valid Minecraft profile name, IP canonical IPv4/IPv6 literal, UTC timestamp from authenticated server record; reject invalid values, unreasonable future timestamps and unknown fields. Return 201 for a new event, 200 for an identical replay, 409 for same ID with conflicting data; retry ambiguous transport outcomes with identical event ID. No raw log lines, reset links or player commands sent. No public history endpoint or authorization effect; feature disabled if feasibility gate fails. Bounded requests and ingestion rate; invalid/ambiguous log observations are not fabricated.
