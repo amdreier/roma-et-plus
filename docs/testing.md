@@ -18,8 +18,8 @@ Test layers: pure validators/password/token helpers and domain rules; repository
 | T-A6 | Login metadata and pepper | Successful session issuance updates last_login_at/count atomically; failed auth, rollback, reset and reuse do not increment; fresh random salts, wrong/missing pepper fail closed; malformed hash/version/parameter bounds enforced |
 | T-A4 | Cross-site login/logout/reset/leader POST, spoofed user ID, missing service key | Rejected; no state change |
 | T-A5 | Guest navigation and public roster | Initial login selection, guest read-only, no DB guest or mutation privileges |
-| T-A6 | Token generation, expiry, supersession, concurrent consume, GET prefetch | One successful consumption maximum; GET no effect; no plaintext stored/logged |
-| T-A7 | Password reset via Discord and MC, wrong ID/name, offline player, no link | Private proof only; generic public recovery; no network bypass |
+| T-A8 | Token generation, expiry, supersession, concurrent consume, GET prefetch | One successful consumption maximum; GET no effect; no plaintext stored/logged |
+| T-A7 | Password reset via Discord and conditional MC, wrong ID/name, offline player, no link | Private proof only; generic public recovery; no network bypass |
 | T-L1 | Two users link same Discord snowflake/MC UUID concurrently | One succeeds; unique constraint, no silent transfer |
 | T-L2 | Wrong Discord expected username, token or guild; MC token used by wrong website user | Reject; no link |
 | T-L3 | Unlink then relink different account; stale reset/challenge token | Old access eventually removed; tokens invalidated; new account synced |
@@ -49,7 +49,7 @@ Test layers: pure validators/password/token helpers and domain rules; repository
 | T-S1 | Worker terminated before/after claim or after remote success before completion | Expired claim recovered; reconcile actual state; no duplicate ownership |
 | T-S2 | Discord unavailable while Minecraft/firewall healthy | Independent lanes progress, retry status visible |
 | T-S3 | Failed DB read or incomplete external list | No destructive plan from partial/empty interpretation |
-| T-S4 | Older reconcile job after later desired change | Snapshot latest revision, never mark future revision applied |
+| T-S4 | Older reconcile job after later desired change | Fixed coherent snapshot; useful partial progress without false convergence; newer requests remain |
 | T-S5 | Discord role/channel creation response lost | Recover only proven intent; ambiguous case blocked, no blind duplicate |
 | T-S6 | Existing unrelated role with same name, privileged role target | Never assign/delete; role hierarchy and ID checks |
 | T-S7 | Nonempty/empty/unknown history on deletion | Archive/delete/archive respectively; no leaked private access |
@@ -83,7 +83,7 @@ These tests require real protocols, not just mocks. Record versions, setup, expe
 
 ## 5. Acceptance checklist
 
-Release candidate passes CI, all critical application and sync tests, appropriate real gates, and documented review of deferred failures. Owner verifies seed data and explicit cleanup plan, screenshots or direct browser checks for unchanged frontend content, login/signup/guest, both account links and recovery, join/requests/leader/delete, private Discord archive, game status and authorization, `/whitelist`, operator CLI and independent process restarts. Verify no legacy writer remains active. Check public management ports from outside: RCON/agent/MySQL/K3s not reachable; SSH remains intentionally reachable. Record release tag, schema version, infrastructure revision and known limitations. Do not declare success based solely on green Kubernetes pods. No claim that tests in this document have already run.
+Release candidate passes CI, all critical application and sync tests, appropriate real gates, and documented review of deferred failures. Owner verifies seed data and explicit cleanup plan, screenshots or direct browser checks for unchanged frontend content, login/signup/guest, supported account links and recovery (Minecraft independently gated), join/requests/leader/delete, private Discord archive, game status and authorization, `/whitelist`, operator CLI and independent process restarts. Verify no legacy writer remains active. Check public management ports from outside: RCON/agent/MySQL/K3s not reachable; SSH remains intentionally reachable. Record release tag, schema version, infrastructure revision and known limitations. Do not declare success based solely on green Kubernetes pods. No claim that tests in this document have already run.
 
 ## 6. Additional v0.2 contract checks
 
@@ -92,3 +92,26 @@ Release candidate passes CI, all critical application and sync tests, appropriat
 - Collector ingestion only accepts scoped credential and structured validated records, identical event replay is idempotent, conflicting event ID rejected; no state/lease mutation and no public history. Historical UUID lookup across link/unlink/rename, IPv4 and IPv6 normalization, no automatic history expiration.
 - Benchmark HMAC+scrypt concurrency and memory, verify pepper backup restoration in isolated environment; no pepper in logs, fixtures or DB.
 - Upgrade failure injection: missing backup, failed save, insufficient capacity, incompatible adapter, world load failure, rollback restores snapshot and old pinned runtime, maintenance guard and SSH preserved.
+
+## 7. Additional v0.3 tests and phase gates
+
+| ID | Scenario | Expected |
+|---|---|---|
+| T-R01 | Recovery observes identity, unlink/relink ABA or auth_version changes before issuance | Revalidation fails, no usable new token |
+| T-R02 | Reset/link/unlink/logout races with issue/consume/mutation | Consistent user locks, invalidation policy, no stale commit; ordinary logout preserves independent Discord challenge |
+| T-R03 | Spoofed/duplicate client IP, fabricated usernames, distributed guesses | One trusted assertion, bounded limiter/hash queue, no trivial account-wide lockout |
+| T-R04 | Concurrent new distinct lease admission at capacity, shared renewal | No oversubscription; website session succeeds, explicit capacity status; no truncation |
+| T-R05 | Continuous mutations, mixed pass, observation arrives mid-pass or lower ID commits late | Useful progress; coherent convergence only; exact covered IDs completed, no lost requests |
+| T-R06 | Blocked intent plus unrelated revocation, new work during Retry-After | Independent safe operations, no dependency backoff bypass |
+| T-R07 | Agent restarts, delayed old-instance request, concurrent older/newer snapshots, ambiguous batch | Reject wrong instance/generation/stale revision; serialize, invalidate uncertain confirmation |
+| T-R08 | Clock offset/steps/suspend, expired element, altered guard | Conservative timeout/refuse new grants, fail-safe path, preserve SSH |
+| T-R09 | Restore old DB with newer Discord resources and collector cursor | Fresh generation, modes disabled/observe, recover ownership, replay or report gaps; no orphan deletion |
+| T-R10 | Migration concurrent runner, lock connection loss, partial DDL, checksum mismatch | Dedicated same connection, no automatic resume, inspect partial history |
+| T-R11 | Worker attempts credential/history reads and desired-state writes | MySQL denies; legitimate snapshot and metadata operations succeed |
+| T-R12 | Discord prepared/attempted crash before/after request; transparent retry | Conservative intent inspection, no blind duplicate create |
+| T-R13 | Empty parent channel with retained threads, unrelated overwrites | Archive on uncertainty, verify effective private permissions |
+| T-R14 | Maintenance stopped writer still remote ambiguous; forced pod deletion | No destructive dependent action until termination/outcome established |
+| T-R15 | Minecraft UUID delivery, log exposure, rename/name reuse, non-op whitelist, same-name ambiguous login | Exact identity and acceptable secrecy or defer; truthful scoreboard/whitelist contract; discard ambiguous history |
+| T-R16 | Public forwarding under guard; ordinary login unavailable until test complete | Denied external test, controlled authorization only, game native whitelist and SSH intact |
+
+Phase 1A runbook defines experimental evidence; optional unsupported feature may be deferred. Phase 2 validates database, Phase 3 backend auth/mocks, Phase 5 actual browser CSRF, Phase 6 actual external delivery, Phase 8 host firewall tests, Phase 12 production acceptance. None is interchangeable.

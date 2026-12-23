@@ -46,7 +46,7 @@ The CLI executes in the backend image under restricted operator access. Its dire
 |---|---|---|
 | Website users, password credentials, sessions, link associations | MySQL | None in PHP |
 | Nations, leaders, memberships, states, requests | MySQL | Minecraft teams and managed Discord roles |
-| All Minecraft teams and team properties | MySQL desired state | Actual scoreboard; initial adoption/cleanup requires approval |
+| All Minecraft teams: existence, identifier, display name, color, membership | MySQL desired state | Actual scoreboard; initial adoption/cleanup requires approval; unmanaged gameplay properties remain server-owned |
 | Minecraft UUID / current profile name | Minecraft authenticated identity | MySQL UUID mapping and cached name |
 | Discord snowflake / username / guild membership | Discord | MySQL verified identity and observed metadata |
 | Discord managed role/channel ownership | Persisted mapping + approved provisioning intent | Actual Discord IDs and channel state |
@@ -99,3 +99,9 @@ Each process runs as a single initial replica. Worker lanes for Minecraft, Disco
 ## 6. Correlation and release compatibility
 
 At trusted entry points (PHP, bot interactions, CLI, scheduler and collector), generate trace context. Internal HTTP calls propagate W3C `traceparent` and unique `X-Request-ID`; Node uses AsyncLocalStorage and PHP uses per-request context. Every structured log includes trace/request context where applicable; startup and periodic activity get their own context. Outbox rows preserve originating trace ID; worker passes have a separate execution trace and record covered job IDs/revisions. RCON/Discord adapters log safe operation metadata under that context, without forwarding secrets or inventing external trace support. See [API](api.md) and [operations](operations.md). Unversioned routes use contract and release headers; incompatible releases require coordinated stop/update/start or proven backward compatibility.
+
+## 7. Coordination and authority boundaries (0.3)
+
+Unmanaged Minecraft team properties are Minecraft/operator-owned; new teams use native defaults. Website authorization is transactionally checked; Discord permissions and Minecraft team memberships are eventually consistent and may temporarily be stale even after revalidation. They are not high-sensitivity security boundaries. Full passes may make progress without certifying a revision; see [synchronization](synchronization.md).
+
+The worker reads restricted projections (no password verifiers, token digests or activity history) and writes only its own integration metadata and work state. Durable per-service modes authorize external operations; disabled means no external calls, observe means read-only, managed permits approved mutations. Interactive backend/bot integration writes obey these modes too. They are not lifecycle barriers. During maintenance close applicable traffic and stop all conflicting writers (including backend/bot/CLI as applicable), verify termination on the host when needed and inspect uncertain remote outcomes. Restart in controlled order. No distributed pause/fencing machinery.

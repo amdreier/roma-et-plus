@@ -76,3 +76,7 @@ Strict TS with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` where
 ## 5. Documentation policy
 
 Each PR that changes behavior updates corresponding docs, contracts and tests. Record significant decisions as short ADRs in `docs/decisions/` (context, decision, alternatives, consequences, status). No ADR required for trivial refactors. Keep actual environment-specific runbook values in private infrastructure repo, linked conceptually from REP docs. License is owner decision; preserve applicable third-party licenses. Root README will document quick start and link to design. Versioned design review changes should be reflected consistently across files.
+
+## 6. Feasibility evidence
+
+Keep Phase 1A synthetic scripts/configs and sanitized results under `experiments/phase-01a/` or `docs/implementation/`; never commit raw Minecraft logs, Discord IDs/tokens, player credentials, private IPs or test world. Phase 1 remains unchanged. Prefer exact tested version/digest and documented command/response fixtures over speculative adapter APIs. See [runbook](implementation/phase-01a.md).

@@ -1,6 +1,6 @@
 # Roma Et Plus — design review
 
-**Revision:** 0.2 · 2026-12-15 · Design baseline for owner commit
+**Revision:** 0.3 · Final review amendments · Design baseline for implementation
 
 This directory is the reviewed design baseline for replacing the existing Roma Et Plus (REP) application. It is intended to be committed under `docs/` in the new `roma-et-plus` repository. No code, production credentials, live infrastructure changes, or executable migrations are included. The portfolio website and shared infrastructure remain separate repositories; this set describes their interfaces with REP, not their private configuration.
 
@@ -32,12 +32,16 @@ Unmarked implementation details are design proposals, not claims that the implem
 
 ## Engineering principles
 
-Single authoritative owner for each kind of state; correctness under partial failure; shared domain logic; least privilege; fail-safe behavior; repeatable operations; reproducibility; observability; testability; minimal complexity; documentation alongside implementation; extensibility without speculation.
+Single authoritative owner for each kind of state; correctness under partial failure; shared domain logic; least privilege; fail-safe behavior; repeatable operations; reproducibility; observability; testability; minimal complexity; documentation alongside implementation; extensibility without speculation. Prefer controlled operational sequencing over distributed coordination when exclusive control can be verified; runtime concurrency and ambiguous remote outcomes still require explicit handling.
 
 ## Review workflow
 
-Review the behavior in `requirements.md`, the resource ownership and failure model in `architecture.md` and `synchronization.md`, and the safety gates in `infrastructure.md` first. Use `review.md` as the decision checklist. Revision 0.2 incorporates the owner’s design review and is ready for repository commit. Begin phase 1 after committing; remaining gates are implementation validations, not open design preference questions. No production work is authorized by this baseline.
+Review the behavior in `requirements.md`, the resource ownership and failure model in `architecture.md` and `synchronization.md`, and the safety gates in `infrastructure.md` first. Use `review.md` as the decision checklist. Phase 1 foundation passed local and CI checks (owner reported). Revision 0.3 incorporates both independent reviews and the owner’s decisions. Next: [Phase 1A feasibility](implementation/phase-01a.md), then Phase 2 once schema-affecting uncertainties are resolved. No further broad review required. No production work is authorized by this baseline.
 
 ## Revision 0.2 changes
 
 Adds website login metadata, conditional vanilla Minecraft login collection with no automatic IP-history retention limit, CLI help, a fresh password pepper, end-to-end trace correlation, unversioned internal routes with contract headers, fast firewall queue processing and bounded confirmation, and controlled Minecraft upgrades. See [review register](review.md) for decisions and gates. The original scope and production safety gates remain in force.
+
+## Revision 0.3 changes
+
+See [review disposition](review.md) for the final review decisions, [migration](migration.md) for the new phase order, and [Phase 1A](implementation/phase-01a.md) for experiments. No production changes or integration feasibility results are implied.
