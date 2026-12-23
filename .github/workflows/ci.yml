@@ -1,0 +1,25 @@
+name: Phase 1 checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: bash scripts/php-lint.sh && php tests/unit/php-foundation.php
+      - run: npm run setup:local
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 180
+      - run: bash scripts/smoke.sh
+      - if: always()
+        run: test ! -f .env || docker compose down

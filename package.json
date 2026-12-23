@@ -1,0 +1,36 @@
+{
+  "name": "roma-et-plus",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.24.0 <25"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --pretty false",
+    "clean": "tsc -b --clean",
+    "lint": "eslint apps packages tests scripts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run build && vitest run",
+    "php:lint": "bash scripts/php-lint.sh",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "setup:local": "node scripts/setup-local.mjs",
+    "repctl": "node apps/backend/dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/express": "^5.0.0",
+    "eslint": "^9.39.0",
+    "@eslint/js": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "typescript": "~5.9.3",
+    "prettier": "^3.6.2",
+    "vitest": "^4.0.0"
+  }
+}

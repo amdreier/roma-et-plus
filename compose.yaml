@@ -1,0 +1,86 @@
+name: rep-dev
+x-node: &node
+  image: rep-foundation:local
+  build:
+    context: .
+    dockerfile: deploy/docker/Node.Dockerfile
+  init: true
+  environment: &node-env
+    REP_MODE: development
+    REP_RELEASE: 0.1.0
+    PORT: '8080'
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  healthcheck:
+    test:
+      [
+        CMD,
+        node,
+        -e,
+        "fetch('http://127.0.0.1:8080/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+      ]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+services:
+  backend:
+    <<: *node
+    environment:
+      <<: *node-env
+      REP_FRONTEND_SECRET: ${REP_FRONTEND_SECRET:?Run npm run setup:local}
+  worker:
+    <<: *node
+    command: [node, apps/worker/dist/index.js]
+  discord-bot:
+    <<: *node
+    command: [node, apps/discord-bot/dist/index.js]
+  minecraft-agent:
+    <<: *node
+    command: [node, apps/minecraft-agent/dist/index.js]
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    init: true
+    environment:
+      REP_MODE: development
+      REP_RELEASE: 0.1.0
+      REP_BACKEND_URL: http://backend:8080
+      REP_FRONTEND_SECRET: ${REP_FRONTEND_SECRET:?Run npm run setup:local}
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      backend:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test:
+        [
+          CMD,
+          php,
+          -r,
+          "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  mysql:
+    # Development-only provisional LTS line; exact patch/digest selected in Phase 2.
+    image: mysql:8.4
+    profiles: [database]
+    environment:
+      MYSQL_DATABASE: rep_dev
+      MYSQL_USER: rep_dev
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run npm run setup:local}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run npm run setup:local}
+    volumes:
+      - mysql-dev:/var/lib/mysql
+    # No host port, and no application uses this DB yet.
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping -h 127.0.0.1 --silent']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+volumes:
+  mysql-dev:

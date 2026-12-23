@@ -1,0 +1,27 @@
+{
+  "name": "@rep/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@rep/common": "0.1.0",
+    "@rep/contracts": "0.1.0",
+    "@rep/integrations": "0.1.0",
+    "express": "^5.2.1",
+    "commander": "^14.0.0"
+  },
+  "scripts": {
+    "start": "node dist/index.js"
+  },
+  "bin": {
+    "repctl": "dist/cli.js"
+  }
+}
