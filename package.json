@@ -11,6 +11,11 @@
     "node": ">=24.24.0 <25"
   },
   "scripts": {
+    "db:setup": "bash scripts/phase2.sh setup",
+    "db:migrate": "bash scripts/phase2.sh migrate",
+    "db:status": "bash scripts/phase2.sh status",
+    "db:down": "bash scripts/phase2.sh down",
+    "test:integration": "bash scripts/phase2.sh test",
     "build": "tsc -b",
     "typecheck": "tsc -b --pretty false",
     "clean": "tsc -b --clean",

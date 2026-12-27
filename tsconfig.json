@@ -21,6 +21,9 @@
     },
     {
       "path": "apps/minecraft-agent"
+    },
+    {
+      "path": "packages/database"
     }
   ]
 }
