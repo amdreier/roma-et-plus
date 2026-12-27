@@ -213,3 +213,7 @@ Back in REP repository run `npm run check`, PHP tests if needed, `git diff --che
 - Discord permissions and ownership/provisioning recovery test outcomes, conservative archive fallback if necessary.
 - nftables isolated experiment outcome and remaining production gate noted.
 - No unresolved result that materially changes Phase 2 schema/auth contracts; optional unresolved features explicitly scoped out or deferred. Later production-like tests still required. Do not mark any real capability passed from documentation alone.
+
+## Closeout and repeatability
+
+The completed [results](phase-01a-results.md) supersede unresolved experimental assumptions, not production gates. For repeat runs use the UUID execution-context commands documented in the results instead of bare UUID tellraw or offline team joins (bare UUID joins are negative-test cases only). The follow-up `discord-mutation.py` probe checks disposable-guild mutations and basic effective access; archived/private thread completeness remains a later gate.

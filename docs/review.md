@@ -40,19 +40,19 @@ The owner accepted the v0.1 design subject to the amendments incorporated in rev
 
 | Gate | Unknown / risk | Resolve when |
 |---|---|---|
-| V1 | Exact Minecraft server version and image support; team/UUID/member syntax and RCON text parsing | Phase 1A proof; adapter/container production validation later |
-| V2 | Discord REST member enumeration, permissions, resource creation intent evidence, color/normalization, archive access | Phase 1A test guild proof; production-like validation later |
+| V1 | Exact Minecraft server version and image support; team/UUID/member syntax and RCON text parsing | Phase 1A basic pass/narrowed; Phase 6 adapter/container production validation later |
+| V2 | Discord REST member enumeration, permissions, resource creation intent evidence, color/normalization, archive access | Phase 1A read/write test guild pass; Phase 6 category/thread, lost-response and production-like validation later |
 | V3 | Original IP through router/K3s/Traefik; no spoof or IPv6/alternate path bypass | Infrastructure test, before public exposure |
 | V4 | nftables/UFW/K3s chain interactions, boot ordering, NET_ADMIN trade-off and agent transport | Agent/host network phase; fallback host helper |
 | V5 | SSH Wi-Fi fallback actually reachable under Ethernet loss; management lockout rollback | Before host configuration |
 | V6 | DDNS redundant updates, exact warnings, certificate renewal and portfolio `/node` behavior | Infra/ingress phase |
 | V7 | Exact production seed, approved Minecraft cleanup, Discord IDs and archive candidates | Pre-cutover |
 | V8 | Password hashing benchmark, memory/CPU allocations and game save timing | Performance tests |
-| V9 | Minecraft private link delivery/URL fragments and server log leakage | Phase 1A; adapter/recovery testing later |
+| V9 | Minecraft private link delivery/URL fragments and server log leakage | Phase 1A exact delivery and successful-path canary pass; Phase 6 actual credential URL/error-path tests later |
 | V10 | Selected Node/MySQL/K3s/image/library versions, licenses and compatible migrations | Foundation and image pinning |
 | V11 | Exact command options/permission configuration and frontend behavior retained from legacy | Bot/PHP implementation |
 | V12 | Private network agent TLS feasibility, actual pod/host source restrictions | Infrastructure phase |
-| V13 | Native log UUID/IP correlation, rotation/cursor durability and gap behavior | Phase 1A proof; defer collector if not reliable without plugin |
+| V13 | Native log UUID/IP correlation, rotation/cursor durability and gap behavior | Phase 1A basic correlation pass; Phase 6 robustness gates; defer if unreliable |
 | V14 | Upgrade script, target-version compatibility and complete stopped-world rollback | Container/operations rehearsal |
 
 No further environment collection or design preference discussion is required before starting implementation. These are implementation/deployment gates, not reasons to delay reviewing the design.
@@ -92,3 +92,7 @@ Accepted as design requirements: external eventual permission contract, coherent
 Owner decisions: manage Minecraft core properties and preserve others; manual backups/off-machine restore rehearsal before cutover, scheduled automation later; introduce Phase 1A. Ordinary Discord challenge survives logout until expiry/cancel or credential/identity change; Minecraft confirmation needs current same-user session. Host boot ID diagnostic only; initial cap 4096 active IPv4 addresses and 120s observation freshness are provisional tested defaults. Retain per-lane retry eligibility, reuse resource/intent records; no generic failure framework unless needed. Prefer verified process shutdown to durable distributed pause/drain. No per-resource version vectors, online migrations, distributed fencing, custom plugin solely for history, backup platform or HA. Conservative archive acceptable when complete thread inspection impractical; delete only demonstrably empty.
 
 Early gates: [Phase 1A](implementation/phase-01a.md) tests exact UUID target and credential secrecy separately, actual scoreboard persisted identity/name reuse, whitelist identity readback/non-op behavior, RCON outputs, native login correlation, Discord permissions/intent/threads and isolated nftables atomicity/timeouts. Additional mapping metadata conditional on experiments. Optional unsupported feature may be explicitly deferred; no insecure approximation. No audit of Phase 1 code or experimental result claimed by review. No further general review cycle; document targeted changes from experiments.
+
+## Phase 1A closeout
+
+See [experimental results](implementation/phase-01a-results.md). Retain UUID account identity and history; exact-player execution supports private links and online team assignment; persistent scoreboard entries are names, so external team membership remains eventually consistent and not a privileged authorization boundary. Native whitelist is UUID-based but RCON readback is name-based. Discord basic mutation and audit evidence passed; conservative archives on uncertain thread history remain. No schema expansion justified by the experiments.

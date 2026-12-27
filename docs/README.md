@@ -36,7 +36,7 @@ Single authoritative owner for each kind of state; correctness under partial fai
 
 ## Review workflow
 
-Review the behavior in `requirements.md`, the resource ownership and failure model in `architecture.md` and `synchronization.md`, and the safety gates in `infrastructure.md` first. Use `review.md` as the decision checklist. Phase 1 foundation passed local and CI checks (owner reported). Revision 0.3 incorporates both independent reviews and the owner’s decisions. Next: [Phase 1A feasibility](implementation/phase-01a.md), then Phase 2 once schema-affecting uncertainties are resolved. No further broad review required. No production work is authorized by this baseline.
+Review the behavior in `requirements.md`, the resource ownership and failure model in `architecture.md` and `synchronization.md`, and the safety gates in `infrastructure.md` first. Use `review.md` as the decision checklist. Phase 1 foundation passed local and CI checks (owner reported). Revision 0.3 incorporates both independent reviews and the owner’s decisions. Phase 1A schema-affecting feasibility is complete (owner-reported experiments and reviewed evidence; see [results](implementation/phase-01a-results.md)). Next: Phase 2 database implementation. Real production acceptance gates remain. No further broad review required. No production work is authorized by this baseline.
 
 ## Revision 0.2 changes
 
@@ -44,4 +44,4 @@ Adds website login metadata, conditional vanilla Minecraft login collection with
 
 ## Revision 0.3 changes
 
-See [review disposition](review.md) for the final review decisions, [migration](migration.md) for the new phase order, and [Phase 1A](implementation/phase-01a.md) for experiments. No production changes or integration feasibility results are implied.
+See [review disposition](review.md) for the final review decisions, [migration](migration.md) for the new phase order, and [Phase 1A](implementation/phase-01a.md) for experiments. No production changes are implied. The [Phase 1A closeout](implementation/phase-01a-results.md) records the experimentally narrowed contracts incorporated into this baseline.
