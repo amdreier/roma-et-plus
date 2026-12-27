@@ -25,3 +25,15 @@ format:
 	npm run format
 php-lint:
 	bash scripts/php-lint.sh
+
+.PHONY: db-setup db-migrate db-status db-down test-integration
+db-setup:
+	npm run db:setup
+db-migrate:
+	npm run db:migrate
+db-status:
+	npm run db:status
+db-down:
+	npm run db:down
+test-integration:
+	npm run test:integration

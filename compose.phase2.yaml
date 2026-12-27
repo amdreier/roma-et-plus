@@ -1,0 +1,58 @@
+# Separate disposable project; never use this file for production.
+name: rep-phase2
+services:
+  mysql:
+    image: mysql:8.4.13.1
+    command:
+      [
+        '--default-time-zone=+00:00',
+        '--character-set-server=utf8mb4',
+        '--collation-server=utf8mb4_0900_as_cs',
+      ]
+    environment:
+      MYSQL_DATABASE: repphase2test
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${PHASE2_ROOT_PASSWORD:?Run npm run db:setup}
+      PHASE2_OWNER_PASSWORD: ${PHASE2_OWNER_PASSWORD:?Run npm run db:setup}
+      PHASE2_BACKEND_PASSWORD: ${PHASE2_BACKEND_PASSWORD:?Run npm run db:setup}
+      PHASE2_WORKER_PASSWORD: ${PHASE2_WORKER_PASSWORD:?Run npm run db:setup}
+    volumes:
+      - mysql-lab:/var/lib/mysql
+      - ./database/admin:/rep-admin:ro
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'mysqladmin ping -h 127.0.0.1 --silent >/dev/null 2>&1 && MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql --protocol=socket -uroot -Nse "SELECT 1" repphase2test >/dev/null 2>&1',
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+  tools:
+    image: rep-phase2-tools:local
+    build:
+      context: .
+      dockerfile: deploy/docker/Node.Dockerfile
+    profiles: [tools]
+    environment:
+      REP_MODE: test
+      REP_DB_HOST: mysql
+      REP_DB_NAME: repphase2test
+      REP_DB_USER: rep_owner
+      REP_DB_PASSWORD: ${PHASE2_OWNER_PASSWORD:?Run npm run db:setup}
+      PHASE2_BACKEND_PASSWORD: ${PHASE2_BACKEND_PASSWORD:?Run npm run db:setup}
+      PHASE2_WORKER_PASSWORD: ${PHASE2_WORKER_PASSWORD:?Run npm run db:setup}
+      REP_DB_ALLOW_LAB_PUBLIC_KEY_RETRIEVAL: 'true'
+    volumes:
+      - ./database/migrations:/app/database/migrations:ro
+      - ./scripts/phase2-db.mjs:/app/scripts/phase2-db.mjs:ro
+      - ./tests/integration:/app/tests/integration:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: [node, scripts/phase2-db.mjs]
+volumes:
+  mysql-lab:

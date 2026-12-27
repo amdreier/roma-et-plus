@@ -1,0 +1,33 @@
+-- Local test accounts only. Production accounts and TLS are deployment work.
+-- Revoke previously provisioned privileges before applying this exact matrix.
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'rep_backend'@'%', 'rep_worker'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.users TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.nations TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.states TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.minecraft_accounts TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.discord_accounts TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.sessions TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.nation_join_requests TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.discord_verification_tokens TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.minecraft_verification_tokens TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.password_reset_tokens TO 'rep_backend'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON repphase2test.ip_access_leases TO 'rep_backend'@'%';
+GRANT SELECT, INSERT ON repphase2test.minecraft_logins TO 'rep_backend'@'%';
+GRANT SELECT, UPDATE (name) ON repphase2test.domain_mutex TO 'rep_backend'@'%';
+GRANT SELECT ON repphase2test.deployment_state TO 'rep_backend'@'%';
+GRANT SELECT, UPDATE (desired_revision) ON repphase2test.integration_targets TO 'rep_backend'@'%';
+GRANT SELECT, INSERT (service,kind,revision,payload,origin_trace_id) ON repphase2test.integration_outbox TO 'rep_backend'@'%';
+GRANT SELECT, INSERT (nation_id,identifier,phase), UPDATE (phase,updated_at) ON repphase2test.discord_nation_resources TO 'rep_backend'@'%';
+GRANT SELECT ON repphase2test.nations TO 'rep_worker'@'%';
+GRANT SELECT ON repphase2test.states TO 'rep_worker'@'%';
+GRANT SELECT ON repphase2test.minecraft_accounts TO 'rep_worker'@'%';
+GRANT SELECT ON repphase2test.discord_accounts TO 'rep_worker'@'%';
+GRANT SELECT ON repphase2test.ip_access_leases TO 'rep_worker'@'%';
+GRANT SELECT ON repphase2test.deployment_state TO 'rep_worker'@'%';
+GRANT SELECT (id,nation_id,state_id) ON repphase2test.users TO 'rep_worker'@'%';
+GRANT UPDATE (username,observed_at) ON repphase2test.minecraft_accounts TO 'rep_worker'@'%';
+GRANT UPDATE (username,observed_at) ON repphase2test.discord_accounts TO 'rep_worker'@'%';
+GRANT SELECT, UPDATE (applied_revision,applied_generation,observed_at,agent_instance_id,firewall_observed_leases,next_attempt_at,last_success_at,last_error_code) ON repphase2test.integration_targets TO 'rep_worker'@'%';
+GRANT SELECT, UPDATE (state,attempts,next_attempt_at,claim_id,claim_until,finished_at,error_code), DELETE ON repphase2test.integration_outbox TO 'rep_worker'@'%';
+GRANT SELECT, UPDATE (role_id,text_channel_id,voice_channel_id,phase,updated_at) ON repphase2test.discord_nation_resources TO 'rep_worker'@'%';
+GRANT SELECT, INSERT (nation_id,kind,nonce,state), UPDATE (state,resource_id,updated_at) ON repphase2test.discord_resource_intents TO 'rep_worker'@'%';
