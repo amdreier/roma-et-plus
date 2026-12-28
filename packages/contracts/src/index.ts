@@ -23,3 +23,4 @@ export const errorResponseSchema = z
   })
   .strict();
 export * from './auth.js';
+export * from './domain.js';

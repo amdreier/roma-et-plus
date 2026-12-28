@@ -3,6 +3,8 @@ import { createDatabasePool, loadDatabaseConfig, checkout } from '@rep/database'
 import { createMockIntegrations } from '@rep/integrations';
 import { AuthService } from './auth/service.js';
 import { createAuthBackend } from './auth/app.js';
+import { DomainService } from './domain/service.js';
+import { mountDomainRoutes } from './domain/routes.js';
 
 // Temporary lab entrypoint. The ordinary Phase 1 stack remains intact until frontend integration.
 try {
@@ -28,6 +30,7 @@ try {
     }
     const auth = await AuthService.create(pool, pepper);
     const { app, log } = createAuthBackend({
+      mount: (app) => mountDomainRoutes(app, new DomainService(pool)),
       release: config.release,
       frontendSecret,
       auth,
