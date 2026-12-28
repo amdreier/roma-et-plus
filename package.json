@@ -30,7 +30,9 @@
     "auth:setup": "bash scripts/phase3.sh setup",
     "auth:test": "bash scripts/phase3.sh test",
     "auth:smoke": "bash scripts/phase3.sh smoke",
-    "auth:down": "bash scripts/phase3.sh down"
+    "auth:down": "bash scripts/phase3.sh down",
+    "domain:test": "bash scripts/phase4.sh test",
+    "domain:smoke": "bash scripts/phase4.sh smoke"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

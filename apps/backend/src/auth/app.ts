@@ -30,6 +30,7 @@ const source = (req: Request) => ip(req) ?? 'unknown';
 const minute = 60000;
 
 export function createAuthBackend(options: {
+  mount?: (app: import('express').Express) => void;
   release: string;
   frontendSecret: string;
   auth: AuthService;
@@ -95,6 +96,7 @@ export function createAuthBackend(options: {
     await auth.resetPassword(input.token, input.password);
     res.status(204).end();
   });
+  options.mount?.(app);
   const mapErrors: ErrorRequestHandler = (error: unknown, _req, res, next) => {
     if (error instanceof ApiError) {
       if (error instanceof RateLimited) res.set('Retry-After', String(error.retryAfter));
