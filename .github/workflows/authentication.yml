@@ -1,0 +1,23 @@
+name: Phase 3 authentication checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: php tests/unit/php-auth.php
+      - run: npm run auth:setup
+      - run: npm run auth:smoke
+      - run: npm run auth:test
+      - if: always()
+        run: test ! -f .env.phase3 || test ! -f .env.phase2 || npm run auth:down

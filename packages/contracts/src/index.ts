@@ -22,3 +22,4 @@ export const errorResponseSchema = z
       .strict(),
   })
   .strict();
+export * from './auth.js';
