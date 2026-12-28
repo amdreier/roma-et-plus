@@ -1,0 +1,40 @@
+# Extension to the isolated Phase 2 project. No exposed port and no production credentials.
+services:
+  auth:
+    image: rep-phase2-tools:local
+    profiles: [auth]
+    environment:
+      REP_MODE: test
+      REP_RELEASE: 0.1.0
+      PORT: 8080
+      REP_DB_HOST: mysql
+      REP_DB_NAME: repphase2test
+      REP_DB_USER: rep_backend
+      REP_DB_PASSWORD: ${PHASE2_BACKEND_PASSWORD:?Run npm run db:setup}
+      REP_DB_ALLOW_LAB_PUBLIC_KEY_RETRIEVAL: 'true'
+      REP_FRONTEND_SECRET: ${PHASE3_FRONTEND_SECRET:?Run npm run auth:setup}
+      REP_PASSWORD_PEPPER: ${PHASE3_PASSWORD_PEPPER:?Run npm run auth:setup}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: [node, apps/backend/dist/auth-main.js]
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:8080/health/live').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  tools:
+    volumes:
+      - ./scripts/phase3-operator.mjs:/app/scripts/phase3-operator.mjs:ro
+    environment:
+      REP_DB_ALLOW_LAB_PUBLIC_KEY_RETRIEVAL: 'true'
+      REP_FRONTEND_SECRET: ${PHASE3_FRONTEND_SECRET:?Run npm run auth:setup}
+      REP_PASSWORD_PEPPER: ${PHASE3_PASSWORD_PEPPER:?Run npm run auth:setup}

@@ -26,7 +26,11 @@
     "php:lint": "bash scripts/php-lint.sh",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "setup:local": "node scripts/setup-local.mjs",
-    "repctl": "node apps/backend/dist/cli.js"
+    "repctl": "node apps/backend/dist/cli.js",
+    "auth:setup": "bash scripts/phase3.sh setup",
+    "auth:test": "bash scripts/phase3.sh test",
+    "auth:smoke": "bash scripts/phase3.sh smoke",
+    "auth:down": "bash scripts/phase3.sh down"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
