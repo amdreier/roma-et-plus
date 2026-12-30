@@ -203,18 +203,46 @@ test(
       await b.goto(detail);
       assert.equal(await form(b, `delete:${id}`).count(), 0);
       // A user cannot use a form for a different target or add an asserted actor UID.
+      await visible(
+        b.getByText('Sending a new join request cancels any existing request to another nation.', {
+          exact: true,
+        }),
+      );
       const applyToken = await token(b, `apply:${id}`);
       await assertStatus(await post(b, `apply:${id}`, applyToken, { userId: '1' }), 400);
       await assertStatus(await post(b, `delete:${id}`, applyToken, { confirm: '1' }), 403);
       await submit(b, `apply:${id}`);
       await guest.goto(detail);
       assert.equal(await guest.getByRole('heading', { name: 'Join Requests:' }).count(), 0);
+      await a.goto(origin + '/nation_manager');
+      await visible(a.getByRole('link', { name: 'Nation Manager (1)', exact: true }));
+      await visible(
+        a
+          .locator('a[href="/nation_view?id=' + id + '"]')
+          .filter({ hasText: 'View nation / manage (1)' }),
+      );
+      assert.equal(
+        await a.locator('p b.color-dark_red').filter({ hasText: usernames[0] }).count(),
+        1,
+      );
+      await b.goto(origin + '/nation_manager');
+      assert.equal(
+        await b.getByRole('link', { name: 'Nation Manager (1)', exact: true }).count(),
+        0,
+      );
       await a.goto(detail);
       await visible(a.getByRole('heading', { name: 'Join Requests:' }));
       const accept = a.locator(`form[data-action^="accept:${id}:"]`);
       assert.equal(await accept.count(), 1);
       const acceptAction = await accept.getAttribute('data-action');
       await submit(a, acceptAction);
+      // Pending count cleared after acceptance.
+      await a.goto(origin + '/nation_manager');
+      assert.equal(
+        await a.getByRole('link', { name: 'Nation Manager (1)', exact: true }).count(),
+        0,
+      );
+      await visible(a.getByRole('link', { name: 'Nation Manager', exact: true }));
       const bId = acceptAction.split(':')[2];
       await b.goto(detail);
       await visible(b.locator(`form[data-action="leave:${id}:${bId}"]`));

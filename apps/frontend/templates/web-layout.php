@@ -4,11 +4,11 @@ const WEB_COLORS = ['black','dark_blue','dark_green','dark_aqua','dark_red','dar
 function web_e(mixed $v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function web_start(string $title, bool $nav = true): void
 {
-    global $me, $session;
+    global $me, $session, $pendingJoinCount;
     header('Content-Type: text/html; charset=UTF-8');
     echo '<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . web_e($title) . ' — Roma Et Plus</title><link rel="stylesheet" href="/assets/rep.css"></head><body>';
     if ($nav) {
-        echo '<nav><a href="/">Home</a> <a href="/nation_manager">Nation Manager</a> <a href="/guide">Guide</a> ';
+        echo '<nav><a href="/">Home</a> <a href="/nation_manager">Nation Manager'.(($pendingJoinCount??0)>0?' ('.(int)$pendingJoinCount.')':'').'</a> <a href="/guide">Guide</a> ';
         if ($session !== null || ($_COOKIE[WEB_GUEST]??null)==='1') web_button('logout','Logout');
         else echo '<a href="/login">Login</a> <a href="/signup">Create an Account</a>';
         echo '</nav><hr>';
@@ -122,12 +122,12 @@ function web_member(array $member): string
 }
 function web_nation(array $nation,bool $detail): void
 {
-    global $me;
+    global $me, $pendingJoinCount;
     $id=(int)$nation['id']; $own=($me['nationId']??null)===$id; $leader=$own&&($me['id']??null)===$nation['leaderId'];
     $class=web_color($nation['color']??null).($own?' own':'');
     echo '<section class="nation"><h2 class="'.web_e($class).'">'.($own?'*':'').web_e($nation['displayName']).' '.($nation['inviteOnly']?'🔒':'🔓').'</h2><p>Identifier: '.web_e($nation['identifier']).' · '.($nation['inviteOnly']?'Invite Only':'Open Invite').'</p>';
     echo '<p>Global Minecraft: '.web_e($nation['sync']['minecraft']??'unknown').' · Discord: '.web_e($nation['sync']['discord']??'unknown').'</p>';
-    if (!$detail) echo '<p><a href="/nation_view?id='.$id.'">View nation / manage</a></p>';
+    if (!$detail) echo '<p><a href="/nation_view?id='.$id.'">View nation / manage'.($leader&&($pendingJoinCount??0)>0?' ('.(int)$pendingJoinCount.')':'').'</a></p>';
     $requests=$nation['requests']??[];
     $pending=$me!==null&&in_array($me['id'],array_column($requests,'id'),true);
     if ($detail&&$me!==null) {
@@ -139,7 +139,7 @@ function web_nation(array $nation,bool $detail): void
         } elseif ($own) web_button('leave:'.$id.':'.$me['id'],'Leave');
         elseif ($me['nationId']===null) {
             if (!$nation['inviteOnly']) web_button('join:'.$id,'Join');
-            elseif (!$pending) web_button('apply:'.$id,'Send Join Request');
+            elseif (!$pending) { echo '<p>Sending a new join request cancels any existing request to another nation.</p>'; web_button('apply:'.$id,'Send Join Request'); }
             else web_button('cancel:'.$id.':'.$me['id'],'Cancel Join Request');
         }
     }
@@ -158,8 +158,8 @@ function web_nation(array $nation,bool $detail): void
 }
 function web_roster(array $nations,int $page,bool $more,bool $detail=false): void
 {
-    global $me;
-    web_start('Nation Manager'); echo '<h1>Nation Manager</h1><p>Welcome to the REP Nation Manager, <b>'.web_e($me['username']??'Guest').'</b>!</p><p>Read more in the <a href="/guide#Nation_Manager">Guide</a>.</p><hr>';
+    global $me, $welcomeColor;
+    web_start('Nation Manager'); echo '<h1>Nation Manager</h1><p>Welcome to the REP Nation Manager, <b class="'.web_e(web_color($welcomeColor??null)).'">'.web_e($me['username']??'Guest').'</b>!</p><p>Read more in the <a href="/guide#Nation_Manager">Guide</a>.</p><hr>';
     if ($detail) echo '<p><a href="/nation_manager">All nations</a></p>';
     foreach ($nations as $nation) web_nation($nation,$detail);
     if (!$nations) echo '<p>No nations on this page.</p>';
