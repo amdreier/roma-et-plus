@@ -91,6 +91,14 @@ test(
         ).status(),
         404,
       );
+      const forgotBeforeLogin = await guest
+        .locator('form[data-action="login"]')
+        .evaluate((form) => {
+          const forgot = form.querySelector('a[href="/recovery"]'),
+            submit = form.querySelector('button[type="submit"]');
+          return !!forgot && !!submit && Boolean(forgot.compareDocumentPosition(submit) & 4);
+        });
+      assert.equal(forgotBeforeLogin, true);
       const loginCsrf = await token(guest, 'login');
       await assertStatus(
         await post(

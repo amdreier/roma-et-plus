@@ -63,7 +63,7 @@ export function mountDomainRoutes(app: Express, domain: DomainService, limits = 
       throw new ApiError(400, 'INVALID_PARAMETER', 'Invalid query parameter.');
     const page = integer(req.query.page ?? '1', 1, 10000),
       limit = integer(req.query.limit ?? '20', 1, 50);
-    res.json(nationListSchema.parse(await domain.list(page, limit)));
+    res.json(nationListSchema.parse(await domain.list(page, limit, session(req))));
   });
   app.get('/nations/:id', async (req, res) => {
     res.json({ data: nationDetailSchema.parse(await domain.detail(nationId(req), session(req))) });

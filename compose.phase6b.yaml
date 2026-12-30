@@ -1,0 +1,36 @@
+# Only for the separate rep-phase6b test project. No published RCON port.
+services:
+  minecraft:
+    image: itzg/minecraft-server@sha256:1065421b13390309df56def94dc413bc113eb0525115f8d00af968a09886a761
+    environment:
+      EULA: ${REP_MC_ACCEPT_EULA:-FALSE}
+      TYPE: VANILLA
+      VERSION: '26.3'
+      ONLINE_MODE: 'TRUE'
+      ENABLE_WHITELIST: 'TRUE'
+      ENFORCE_WHITELIST: 'TRUE'
+      ENABLE_RCON: 'TRUE'
+      RCON_PASSWORD: ${PHASE6B_RCON_PASSWORD:?Run mc:setup}
+      INIT_MEMORY: 1G
+      MAX_MEMORY: 2G
+      TZ: UTC
+      MOTD: REP disposable 6B lab
+    ports:
+      - '127.0.0.1:25576:25565'
+    volumes:
+      - minecraft-lab:/data
+    stop_grace_period: 120s
+  auth:
+    environment:
+      REP_MC_LAB: '1'
+      REP_MC_HOST: minecraft
+      REP_MC_ORIGIN: https://localhost:8443
+      REP_MC_RCON_PASSWORD: ${PHASE6B_RCON_PASSWORD:?Run mc:setup}
+  tools:
+    environment:
+      REP_PHASE6B_LAB: '1'
+      REP_MC_RCON_PASSWORD: ${PHASE6B_RCON_PASSWORD:?Run mc:setup}
+    volumes:
+      - ./scripts/phase6b-control.mjs:/app/scripts/phase6b-control.mjs:ro
+volumes:
+  minecraft-lab:
