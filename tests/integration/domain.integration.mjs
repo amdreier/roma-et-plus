@@ -126,6 +126,33 @@ test(
       assert.equal(other.status, 201);
       const m = other.body.data.id;
       assert.equal((await call('/nations', 'POST', spec('a'), c)).status, 409);
+      const duplicate = await call(
+        '/nations',
+        'POST',
+        { ...spec('duplicate'), displayName: ' ' + spec('a').identifier.toUpperCase() + ' ' },
+        c,
+      );
+      assert.equal(duplicate.status, 409);
+      assert.equal(duplicate.body.error.code, 'NATION_NAME_EXISTS');
+      assert.equal(
+        (await call(`/nations/${m}`, 'PATCH', { displayName: spec('a').identifier }, b)).body.error
+          .code,
+        'NATION_NAME_EXISTS',
+      );
+      const ownFirst = await call('/nations?limit=1', 'GET', undefined, b);
+      assert.equal(ownFirst.body.data[0].id, m);
+      assert.equal(ownFirst.body.meta.hasMore, true);
+      const nameRace = await Promise.all([
+        call('/nations', 'POST', { ...spec('racec'), displayName: prefix + ' É' }, c),
+        call('/nations', 'POST', { ...spec('raced'), displayName: prefix + ' é' }, d),
+      ]);
+      assert.deepEqual(nameRace.map((r) => r.status).sort(), [201, 409]);
+      const nameWinner = nameRace[0].status === 201 ? c : d;
+      const nameNation = nameRace.find((r) => r.status === 201).body.data.id;
+      assert.equal(
+        (await call(`/nations/${nameNation}`, 'DELETE', undefined, nameWinner)).status,
+        204,
+      );
       assert.equal(
         (await call(`/nations/${n}`, 'PATCH', { identifier: 'renamed' }, a)).status,
         400,
@@ -169,7 +196,7 @@ test(
       assert.equal((await call(`/nations/${n}/requests/me`, 'PUT', {}, d)).status, 200);
       // Open versus a concurrent application: either request is accepted on opening or rejected as already open.
       const race = await Promise.all([
-        call(`/nations/${n}`, 'PATCH', { inviteOnly: false, displayName: 'Nation A' }, a),
+        call(`/nations/${n}`, 'PATCH', { inviteOnly: false, displayName: prefix + ' Nation A' }, a),
         call(`/nations/${n}/requests/me`, 'PUT', {}, e),
       ]);
       assert.equal(race[0].status, 200);

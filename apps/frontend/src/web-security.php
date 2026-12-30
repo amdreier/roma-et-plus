@@ -66,6 +66,7 @@ function web_message(RepWebError $error): string
         'INVALID_LOGIN' => 'Invalid username or password.',
         'SESSION_INVALID' => 'Please log in again.',
         'USERNAME_EXISTS' => 'That username is unavailable.',
+        'NATION_NAME_EXISTS' => 'That nation display name is already in use.',
         'PASSWORD_MISMATCH' => 'The passwords did not match.',
         'PASSWORD_INVALID' => 'Use 15 to 128 Unicode characters and at most 512 UTF-8 bytes.',
         'TOKEN_INVALID' => 'The token is invalid, expired or no longer current.',

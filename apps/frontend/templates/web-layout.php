@@ -61,9 +61,9 @@ function web_login(): void
 {
     web_start('Login',false);
     echo '<h1>Login</h1><p>In order to join this server, you must both be whitelisted (see the Discord) and then log in to this website on the same network you are playing on.</p><p>This website also lets you manage and interact with the server, including joining and leaving a nation and checking server status.</p><hr>';
-    web_form('login'); web_input('username','Username:','text','','username'); web_input('password','Password:','password','','current-password'); web_submit('Login');
+    web_form('login'); web_input('username','Username:','text','','username'); web_input('password','Password:','password','','current-password'); echo '<p class="forgot-password"><a href="/recovery">Forgot password?</a></p>'; web_submit('Login');
     echo '<div class="login-links">Don’t have an account? <a href="/signup">Create an Account</a> or '; web_button('guest','Continue As Guest');
-    echo ' <a href="/recovery">Forgot password?</a></div>'; web_end();
+    echo '</div>'; web_end();
 }
 function web_signup(): void
 {
@@ -106,7 +106,7 @@ function web_home(array $status, ?array $network, array $sync, ?string $notice):
                 web_button($kind.'_unlink','Unlink '.$label,'I want to unlink this account.');
             } else {
                 echo '<p>Your '.web_e($label).' account is currently not verified.</p>';
-                if ($kind==='minecraft') echo '<p>Be online to receive the private link. Actual delivery is disabled in this development phase.</p>';
+                if ($kind==='minecraft') echo '<p>Be online to receive the private link. Delivery requires a managed Minecraft integration.</p>';
                 web_form($kind.'_challenge'); web_input($kind.'Username',$label.' Username:'); web_submit($kind==='discord'?'Generate new Discord verification token':'Send verify link');
                 web_button($kind.'_cancel','Cancel outstanding challenge');
             }

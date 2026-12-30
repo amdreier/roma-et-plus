@@ -39,7 +39,15 @@
     "web:down": "bash scripts/phase5.sh down",
     "reconcile:setup": "bash scripts/phase6a.sh setup",
     "reconcile:test": "bash scripts/phase6a.sh test",
-    "reconcile:down": "bash scripts/phase6a.sh down"
+    "reconcile:down": "bash scripts/phase6a.sh down",
+    "mc:setup": "bash scripts/phase6b.sh setup",
+    "mc:probe": "bash scripts/phase6b.sh probe",
+    "mc:mode": "bash scripts/phase6b.sh mode",
+    "mc:status": "bash scripts/phase6b.sh status",
+    "mc:down": "bash scripts/phase6b.sh down",
+    "mc:canary": "bash scripts/phase6b.sh canary",
+    "web:names": "bash scripts/phase6b.sh names",
+    "mc:protocol": "node --test tests/integration/rcon.protocol.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

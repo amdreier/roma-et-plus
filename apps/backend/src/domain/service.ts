@@ -1,3 +1,4 @@
+import { ensureUniqueDisplayName } from './nation-name.js';
 import type { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { ApiError, newTrace, traceStorage } from '@rep/common';
 import {
@@ -294,11 +295,18 @@ export class DomainService {
       return a.id;
     });
   }
-  async list(page: number, limit: number) {
+  async list(page: number, limit: number, raw?: string) {
     return consistentSnapshot(this.pool, async (c) => {
+      const digest = tokenDigest(raw);
+      const observed = digest ? await session(c, digest) : undefined;
+      const viewer = observed ? await user(c, observed.user_id) : undefined;
+      const ownNation =
+        viewer && observed && viewer.auth_version === observed.auth_version
+          ? viewer.nation_id
+          : null;
       const [rows] = await c.query<Nation[]>(
-        'SELECT id,identifier,display_name,color,invite_only,leader_id FROM nations ORDER BY id LIMIT ? OFFSET ?',
-        [limit + 1, (page - 1) * limit],
+        'SELECT id,identifier,display_name,color,invite_only,leader_id FROM nations ORDER BY (id <=> ?) DESC,id LIMIT ? OFFSET ?',
+        [ownNation, limit + 1, (page - 1) * limit],
       );
       const sync = await targetStatus(c);
       const data = [];
@@ -331,6 +339,7 @@ export class DomainService {
       async () => [],
       async (c, a) => {
         unaffiliated(a);
+        await ensureUniqueDisplayName(c, v.displayName ?? v.identifier);
         const [r] = await c.execute<ResultSetHeader>(
           'INSERT INTO nations(identifier,display_name,color,invite_only,leader_id) VALUES (?,?,?,?,?)',
           [v.identifier, v.displayName ?? null, v.color, Number(v.inviteOnly), a.id],
@@ -365,6 +374,8 @@ export class DomainService {
         const display = v.displayName === undefined ? n.display_name : v.displayName;
         const color = v.color ?? n.color;
         const invite = v.inviteOnly === undefined ? n.invite_only : Number(v.inviteOnly);
+        if (display !== n.display_name)
+          await ensureUniqueDisplayName(c, display ?? n.identifier, id);
         let changed = display !== n.display_name || color !== n.color;
         if (n.invite_only === 1 && invite === 0) {
           const [rows] = await c.execute<Applicant[]>(

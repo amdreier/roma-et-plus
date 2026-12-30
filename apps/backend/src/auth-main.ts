@@ -1,6 +1,6 @@
 import { loadConfig, loadSecret, listen, createLogger } from '@rep/common';
 import { createDatabasePool, loadDatabaseConfig, checkout } from '@rep/database';
-import { createMockIntegrations } from '@rep/integrations';
+import { labMinecraft } from './minecraft-lab.js';
 import { AuthService } from './auth/service.js';
 import { createAuthBackend } from './auth/app.js';
 import { DomainService } from './domain/service.js';
@@ -28,13 +28,14 @@ try {
     } finally {
       connection.release();
     }
-    const auth = await AuthService.create(pool, pepper);
+    const mc = labMinecraft(pool);
+    const auth = await AuthService.create(pool, pepper, mc.recovery);
     const { app, log } = createAuthBackend({
-      mount: (app) => mountDomainRoutes(app, new DomainService(pool)),
+      mount: (app) => mountDomainRoutes(app, new DomainService(pool, mc.link)),
       release: config.release,
       frontendSecret,
       auth,
-      minecraft: createMockIntegrations().minecraft,
+      minecraft: mc.status,
     });
     const server = listen(app, config.port, log);
     server.once('close', () => {
