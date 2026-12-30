@@ -6,6 +6,15 @@ if (process.env.REP_MODE !== 'test' || process.env.REP_WEB_ORIGIN !== origin)
   throw new Error('Lab only');
 const key = Buffer.from(process.env.PHASE5_TLS_KEY ?? '', 'base64');
 const cert = Buffer.from(process.env.PHASE5_TLS_CERT ?? '', 'base64');
+const stripChatGptTracking = (url) => {
+  const index = url.indexOf('?');
+  if (index === -1) return url;
+  const parts = url.slice(index + 1).split('&');
+  const marker = 'utm_source=chatgpt.com';
+  if (parts.filter((part) => part === marker).length !== 1) return url;
+  const remaining = parts.filter((part) => part !== marker);
+  return url.slice(0, index) + (remaining.length ? '?' + remaining.join('&') : '');
+};
 const safe =
   /^\/(?:|login|signup|guestSignIn|logout|guide|recovery|reset_pswd|verify_mc|romaetplus_home|network_status|action|health\/(?:live|ready)|assets\/(?:rep\.css|token\.js|network\.js|server-icon\.png)|nation_manager(?:\?page=[1-9][0-9]{0,4})?|nation_view\?id=[1-9][0-9]{0,9})$/;
 const server = createServer({ key, cert, minVersion: 'TLSv1.2' }, (req, res) => {
@@ -29,6 +38,8 @@ const server = createServer({ key, cert, minVersion: 'TLSv1.2' }, (req, res) => 
     fail(405);
     return;
   }
+  if (req.method === 'GET' && typeof req.url === 'string' && !/[\r\n]/.test(req.url))
+    req.url = stripChatGptTracking(req.url);
   if (!safe.test(req.url ?? '') || /[\r\n]/.test(req.url ?? '')) {
     fail(404);
     return;

@@ -36,7 +36,10 @@
     "web:setup": "bash scripts/phase5.sh setup",
     "web:test": "bash scripts/phase5.sh test",
     "web:status": "bash scripts/phase5.sh status",
-    "web:down": "bash scripts/phase5.sh down"
+    "web:down": "bash scripts/phase5.sh down",
+    "reconcile:setup": "bash scripts/phase6a.sh setup",
+    "reconcile:test": "bash scripts/phase6a.sh test",
+    "reconcile:down": "bash scripts/phase6a.sh down"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

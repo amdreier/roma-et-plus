@@ -18,6 +18,8 @@ header('Referrer-Policy: same-origin');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $method=$_SERVER['REQUEST_METHOD']??'GET';
+// Ignore only the known attribution parameter on reads, never a token or POST query.
+if ($method==='GET' && ($_GET['utm_source']??null)==='chatgpt.com') unset($_GET['utm_source']);
 $path=parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH);
 $me=null; $session=null;
 try {
