@@ -47,7 +47,12 @@
     "mc:down": "bash scripts/phase6b.sh down",
     "mc:canary": "bash scripts/phase6b.sh canary",
     "web:names": "bash scripts/phase6b.sh names",
-    "mc:protocol": "node --test tests/integration/rcon.protocol.mjs"
+    "mc:protocol": "node --test tests/integration/rcon.protocol.mjs",
+    "mc:scoreboard": "bash scripts/phase6b2.sh inspect",
+    "mc:scoreboard-probe": "bash scripts/phase6b2.sh probe",
+    "mc:teams-plan": "bash scripts/phase6b2.sh plan",
+    "mc:teams": "bash scripts/phase6b2.sh apply",
+    "mc:team-tests": "node --test tests/integration/minecraft-teams.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

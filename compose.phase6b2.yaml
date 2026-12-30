@@ -1,0 +1,8 @@
+# Disposable lab only. Never mount the production world into the generic tools container.
+services:
+  tools:
+    environment:
+      REP_PHASE6B2_LAB: '1'
+    volumes:
+      - minecraft-lab:/rep-mc:ro
+      - ./scripts/phase6b2-control.mjs:/app/scripts/phase6b2-control.mjs:ro

@@ -86,9 +86,15 @@ try {
         echo json_encode(['status'=>$network['status']??'unknown','message'=>web_network_text($network)],JSON_THROW_ON_ERROR); exit;
     }
     if (!$guest && $session===null) web_redirect('/login');
-    $welcomeColor=null;
-    if (in_array($path,['/','/romaetplus_home','/guide'],true) && isset($me['nationId'])) {
-        try { $welcomeColor=web_data($config,$trace,$session,'/nations/'.(int)$me['nationId'])['color']??null; } catch (RepWebError) { /* Cosmetic only. */ }
+    $welcomeColor=null; $ownNation=null; $pendingJoinCount=0;
+    if (isset($me['nationId'])) {
+        try {
+            $ownNation=web_data($config,$trace,$session,'/nations/'.(int)$me['nationId']);
+            $welcomeColor=$ownNation['color']??null;
+            if (($ownNation['id']??null)===$me['nationId'] && ($ownNation['leaderId']??null)===$me['id'] && is_array($ownNation['requests']??null)) {
+                $pendingJoinCount=count($ownNation['requests']);
+            }
+        } catch (RepWebError) { /* Cosmetic only; never guess the count. */ }
     }
     if ($path==='/guide') { require __DIR__.'/../templates/web-guide.php'; exit; }
     if ($path==='/nation_view') {

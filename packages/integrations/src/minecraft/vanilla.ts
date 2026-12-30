@@ -108,6 +108,9 @@ export class VanillaMinecraft {
         purpose === 'verify_mc'
           ? 'REP: Click to verify your Minecraft account'
           : 'REP: Click to reset your website password',
+      color: 'blue',
+      italic: true,
+      underlined: true,
       click_event: { action: 'open_url', url: `${this.origin}/${purpose}#${token}` },
     });
     try {

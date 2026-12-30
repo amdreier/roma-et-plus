@@ -170,6 +170,10 @@ test('strict UUID parser and private delivery policy', async () => {
     JSON.parse(command.slice(command.indexOf('{'))).click_event.url,
     `https://localhost:8443/reset_pswd#${token}`,
   );
+  const component = JSON.parse(command.slice(command.indexOf('{')));
+  assert.equal(component.color, 'blue');
+  assert.equal(component.italic, true);
+  assert.equal(component.underlined, true);
   online = false;
   assert.equal(await mc.deliver(uuid, token, 'verify_mc', signal), 'unavailable');
   assert.equal(commands.at(-1), 'list uuids');

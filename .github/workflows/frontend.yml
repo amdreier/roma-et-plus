@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: php tests/unit/php-web.php
+      - run: php tests/unit/php-nation-notices.php
       - run: npx playwright install --with-deps chromium
       - run: npm run web:setup
       - run: npm run web:test
