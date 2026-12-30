@@ -1,0 +1,24 @@
+name: Phase 5 frontend browser checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: php tests/unit/php-web.php
+      - run: npx playwright install --with-deps chromium
+      - run: npm run web:setup
+      - run: npm run web:test
+      - run: npm run web:test
+      - if: always()
+        run: test ! -f .env.phase5 || test ! -f .env.phase3 || test ! -f .env.phase2 || npm run web:down
