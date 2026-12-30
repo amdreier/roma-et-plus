@@ -62,8 +62,8 @@ function web_login(): void
     web_start('Login',false);
     echo '<h1>Login</h1><p>In order to join this server, you must both be whitelisted (see the Discord) and then log in to this website on the same network you are playing on.</p><p>This website also lets you manage and interact with the server, including joining and leaving a nation and checking server status.</p><hr>';
     web_form('login'); web_input('username','Username:','text','','username'); web_input('password','Password:','password','','current-password'); web_submit('Login');
-    echo '<p>Don’t have an account? <a href="/signup">Create an Account</a> or</p>'; web_button('guest','Continue As Guest');
-    echo '<p><a href="/recovery">Forgot password?</a></p>'; web_end();
+    echo '<div class="login-links">Don’t have an account? <a href="/signup">Create an Account</a> or '; web_button('guest','Continue As Guest');
+    echo ' <a href="/recovery">Forgot password?</a></div>'; web_end();
 }
 function web_signup(): void
 {
@@ -76,7 +76,7 @@ function web_token_page(string $kind): void
 {
     $reset = $kind === 'reset';
     web_start($reset?'Password Reset':'Minecraft Verification',false);
-    echo $reset ? '<h1>Password Reset</h1><p>Set a new password using your private one-time setup or recovery link.</p>' : '<h1>Minecraft Verification</h1><p>Confirm the Minecraft identity for your current website account. You must be signed into the account that requested the link.</p>';
+    echo $reset ? '<h1>Password Reset</h1><p>Set a new password for the website account for which this private one-time setup or recovery link was issued. The token identifies the account, regardless of which account is currently signed in. If you did not request this link or receive it from the owner for your account, do not use it.</p>' : '<h1>Minecraft Verification</h1><p>Confirm the Minecraft identity for your current website account. You must be signed into the account that requested the link.</p>';
     // Fragment never reaches the HTTP server. JS strips it and inserts it into POST form fields.
     echo '<p>If the token was not filled in automatically, paste it from your private link.</p>';
     web_form($reset?'reset':'minecraft_confirm'); web_input('token','One-time token:','password');

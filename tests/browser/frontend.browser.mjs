@@ -73,6 +73,24 @@ test(
       await guest.goto(origin + '/');
       await visible(guest.getByRole('heading', { name: 'Login', exact: true }));
       assert.ok(guest.url().endsWith('/login'));
+      await guest.goto(origin + '/login?utm_source=chatgpt.com');
+      await visible(guest.getByRole('heading', { name: 'Login', exact: true }));
+      assert.equal(
+        (await guest.request.get(origin + '/login?utm_source=chatgpt.com&unknown=1')).status(),
+        404,
+      );
+      assert.equal(
+        (
+          await guest.request.get(origin + '/reset_pswd?token=synthetic&utm_source=chatgpt.com')
+        ).status(),
+        404,
+      );
+      assert.equal(
+        (
+          await guest.request.get(origin + '/login?utm_source=chatgpt.com&utm_source=chatgpt.com')
+        ).status(),
+        404,
+      );
       const loginCsrf = await token(guest, 'login');
       await assertStatus(
         await post(

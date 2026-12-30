@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@rep/common": "0.1.0",
-    "@rep/integrations": "0.1.0"
+    "@rep/integrations": "0.1.0",
+    "@rep/database": "0.1.0",
+    "mysql2": "^3.27.0"
   },
   "scripts": {
     "start": "node dist/index.js"

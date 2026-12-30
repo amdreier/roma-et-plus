@@ -13,7 +13,11 @@
 <p>Choose an immutable canonical identifier and optional display name and color. Open nations accept direct joins. Invite-only nations require requests, which the leader can accept or reject. One request per user is allowed; a new request replaces the old one. Opening a nation accepts eligible pending requests.</p>
 <p>The leader is bolded and marked (Leader); your name and nation are italicized and marked with an asterisk. Select View nation / manage for actions. Guests can read rosters only. Website changes are saved before Minecraft or Discord synchronization; check global status rather than assuming the changes are already applied.</p>
 <h2 id="Discord_Commands">Discord Commands</h2>
-<p>/verify links your Discord account. /reset-password privately issues a reset link for your linked website account. /whitelist allows authorized members to whitelist a Minecraft account, optionally adding the Whitelisted role to a selected Discord member. /help describes whitelist usage. /status reports Minecraft status.</p>
+<p><code>/verify</code> links your Discord account.</p>
+<p><code>/reset-password</code> privately issues a reset link for your linked website account.</p>
+<p><code>/whitelist</code> allows authorized members to whitelist a Minecraft account, optionally adding the Whitelisted role to a selected Discord member.</p>
+<p><code>/help</code> describes whitelist usage.</p>
+<p><code>/status</code> reports Minecraft status.</p>
 <h2 id="Recovery">Recovery and network access</h2>
 <p>Use the linked Discord account or request Minecraft recovery while the linked player is online. Contact the owner if no usable linked account is available. A password reset does not grant network access. Login separately on the same network as your game client; native whitelisting is also required.</p>
 <p><b>Development status:</b> Live Minecraft/Discord delivery, synchronization and network enforcement are not enabled yet. This is the Phase 5 local website.</p>

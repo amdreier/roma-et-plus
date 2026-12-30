@@ -137,3 +137,10 @@ code {
 .hover-link:hover {
   color: blue;
 }
+.login-links {
+  margin: 1rem 0;
+}
+.login-links form {
+  display: inline-block;
+  margin-left: 0;
+}
