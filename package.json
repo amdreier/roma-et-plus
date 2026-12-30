@@ -32,7 +32,11 @@
     "auth:smoke": "bash scripts/phase3.sh smoke",
     "auth:down": "bash scripts/phase3.sh down",
     "domain:test": "bash scripts/phase4.sh test",
-    "domain:smoke": "bash scripts/phase4.sh smoke"
+    "domain:smoke": "bash scripts/phase4.sh smoke",
+    "web:setup": "bash scripts/phase5.sh setup",
+    "web:test": "bash scripts/phase5.sh test",
+    "web:status": "bash scripts/phase5.sh status",
+    "web:down": "bash scripts/phase5.sh down"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -42,6 +46,7 @@
     "typescript-eslint": "^8.48.0",
     "typescript": "~5.9.3",
     "prettier": "^3.6.2",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "playwright": "1.66.1"
   }
 }

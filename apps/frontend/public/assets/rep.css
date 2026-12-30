@@ -1,0 +1,139 @@
+body {
+  background-color: aliceblue;
+  margin: 2%;
+}
+
+form {
+  display: table;
+  border-spacing: 0px 4px;
+}
+
+.form-row {
+  display: table-row;
+}
+
+input {
+  display: table-cell;
+}
+
+label {
+  display: table-cell;
+  padding-right: 5px;
+}
+
+input:focus {
+  background-color: lightblue;
+}
+
+.nations-action-form {
+  display: inline-block;
+  margin-left: 5px;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.field {
+  display: block;
+  margin: 0.4rem 0;
+}
+.field input,
+.field select {
+  max-width: 95%;
+}
+.nation {
+  margin-bottom: 1rem;
+}
+.member {
+  margin: 0.3rem 0;
+}
+.own {
+  font-style: italic;
+}
+.leader {
+  font-weight: bold;
+}
+.create-box {
+  border: 2px solid black;
+  padding: 0.5rem;
+  background: white;
+  display: inline-block;
+}
+.color-black {
+  color: #000;
+}
+.color-dark_blue {
+  color: #0000aa;
+}
+.color-dark_green {
+  color: #00aa00;
+}
+.color-dark_aqua {
+  color: #00aaaa;
+}
+.color-dark_red {
+  color: #aa0000;
+}
+.color-dark_purple {
+  color: #aa00aa;
+}
+.color-gold {
+  color: #ffaa00;
+}
+.color-gray {
+  color: #aaaaaa;
+}
+.color-dark_gray {
+  color: #555;
+}
+.color-blue {
+  color: #5555ff;
+}
+.color-green {
+  color: #55ff55;
+}
+.color-aqua {
+  color: #55ffff;
+}
+.color-red {
+  color: #ff5555;
+}
+.color-light_purple {
+  color: #ff55ff;
+}
+.color-yellow {
+  color: #ffff55;
+}
+.color-white {
+  color: #fff;
+  background: #555;
+}
+[role='alert'] {
+  color: #8b0000;
+}
+code {
+  overflow-wrap: anywhere;
+}
+.rotate-on-hover {
+  animation: rotate 1.5s linear infinite paused;
+}
+.rotate-on-hover:hover {
+  animation-play-state: running;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hover-link,
+.hover-link:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hover-link:hover {
+  color: blue;
+}

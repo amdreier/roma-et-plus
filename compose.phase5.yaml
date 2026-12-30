@@ -1,0 +1,77 @@
+# Local integrated website; same disposable Phase 2 DB + Phase 3 backend. Never deploy this gateway.
+services:
+  web:
+    profiles: [web]
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    environment:
+      REP_MODE: test
+      REP_RELEASE: 0.1.0
+      REP_BACKEND_URL: http://auth:8080
+      REP_FRONTEND_SECRET: ${PHASE3_FRONTEND_SECRET:?Run npm run auth:setup}
+      REP_CSRF_KEY: ${PHASE5_CSRF_KEY:?Run npm run web:setup}
+      REP_WEB_ORIGIN: https://localhost:8443
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command:
+      [
+        php,
+        -d,
+        display_errors=0,
+        -d,
+        post_max_size=16K,
+        -d,
+        max_input_vars=32,
+        -S,
+        '0.0.0.0:8080',
+        -t,
+        public,
+        public/web.php,
+      ]
+    depends_on:
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          php,
+          -r,
+          "exit(@file_get_contents('http://127.0.0.1:8080/health/ready') === false ? 1 : 0);",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  web-edge:
+    profiles: [web]
+    image: rep-phase2-tools:local
+    environment:
+      REP_MODE: test
+      REP_WEB_ORIGIN: https://localhost:8443
+      PHASE5_TLS_KEY: ${PHASE5_TLS_KEY:?Run npm run web:setup}
+      PHASE5_TLS_CERT: ${PHASE5_TLS_CERT:?Run npm run web:setup}
+    volumes:
+      - ./scripts/phase5-edge.mjs:/app/scripts/phase5-edge.mjs:ro
+    command: [node, scripts/phase5-edge.mjs]
+    ports:
+      - '127.0.0.1:8443:8443'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "require('node:https').get({hostname:'127.0.0.1',port:8443,path:'/health/ready',headers:{host:'localhost:8443'},ca:Buffer.from(process.env.PHASE5_TLS_CERT,'base64')},r=>{r.resume();if(r.statusCode!==200)process.exit(1)}).on('error',()=>process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  tools:
+    volumes:
+      - ./scripts/phase5-fixture.mjs:/app/scripts/phase5-fixture.mjs:ro
