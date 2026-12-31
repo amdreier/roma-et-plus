@@ -51,11 +51,12 @@ function web_network_text(mixed $network): string
     };
 }
 function web_color(mixed $value): string { return in_array($value,WEB_COLORS,true) ? 'color-'.$value : 'color-black'; }
+const WEB_COLOR_HEX = ['black'=>'000000','dark_blue'=>'0000AA','dark_green'=>'00AA00','dark_aqua'=>'00AAAA','dark_red'=>'AA0000','dark_purple'=>'AA00AA','gold'=>'FFAA00','gray'=>'AAAAAA','dark_gray'=>'555555','blue'=>'5555FF','green'=>'55FF55','aqua'=>'55FFFF','red'=>'FF5555','light_purple'=>'FF55FF','yellow'=>'FFFF55','white'=>'FFFFFF'];
 function web_color_input(string $selected='black'): void
 {
-    echo '<label class="field">Display Color: <select name="color">';
-    foreach (WEB_COLORS as $color) echo '<option value="'.web_e($color).'"'.($selected===$color?' selected':'').'>'.web_e(ucwords(str_replace('_',' ',$color))).'</option>';
-    echo '</select></label>';
+    echo '<label class="field nation-color-picker">Display Color: <select name="color">';
+    foreach (WEB_COLORS as $color) echo '<option value="'.web_e($color).'"'.($selected===$color?' selected':'').'>'.web_e(ucwords(str_replace('_',' ',$color)).' (#'.WEB_COLOR_HEX[$color].')').'</option>';
+    echo '</select> <span class="nation-color-swatch" aria-hidden="true"></span></label>';
 }
 function web_login(): void
 {
