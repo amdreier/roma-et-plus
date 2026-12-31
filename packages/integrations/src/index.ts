@@ -36,3 +36,13 @@ export function createMockIntegrations(clock = () => new Date()): IntegrationPor
 }
 export * from './minecraft/rcon.js';
 export * from './minecraft/vanilla.js';
+export * from './discord/rest.js';
+export {
+  DiscordProvisioner,
+  initialOverwrites,
+  auditCandidate,
+  verifyInitial,
+  marker,
+  reason,
+} from './discord/provision.js';
+export type { Intent, Kind } from './discord/provision.js';

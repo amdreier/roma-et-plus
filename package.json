@@ -52,7 +52,15 @@
     "mc:scoreboard-probe": "bash scripts/phase6b2.sh probe",
     "mc:teams-plan": "bash scripts/phase6b2.sh plan",
     "mc:teams": "bash scripts/phase6b2.sh apply",
-    "mc:team-tests": "node --test tests/integration/minecraft-teams.mjs"
+    "mc:team-tests": "node --test tests/integration/minecraft-teams.mjs",
+    "dc:protocol": "node --test tests/integration/discord.protocol.mjs",
+    "dc:setup": "bash scripts/phase6c1.sh setup",
+    "dc:step": "bash scripts/phase6c1.sh step",
+    "dc:status": "bash scripts/phase6c1.sh status",
+    "dc:disable": "bash scripts/phase6c1.sh disable",
+    "dc:test": "bash scripts/phase6c1.sh test",
+    "dc:test-down": "bash scripts/phase6c1.sh test-down",
+    "dc:down": "bash scripts/phase6c1.sh down"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

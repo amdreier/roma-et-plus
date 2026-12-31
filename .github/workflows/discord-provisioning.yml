@@ -1,0 +1,24 @@
+name: Phase 6C.1 Discord provisioning checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  discord-provisioning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run dc:protocol
+      - run: php tests/unit/php-color-picker.php
+      - run: npm run dc:test
+      - run: npm run dc:test
+      - if: always()
+        run: test ! -f .env.phase2 || npm run dc:test-down

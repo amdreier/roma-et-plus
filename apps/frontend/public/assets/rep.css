@@ -144,3 +144,60 @@ code {
   display: inline-block;
   margin-left: 0;
 }
+/* Native dropdown with live swatch; no inline styles or script. */
+.nation-color-swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  border: 1px solid #333;
+  background: #000;
+}
+.nation-color-picker:has(option[value='black']:checked) .nation-color-swatch {
+  background-color: #000000;
+}
+.nation-color-picker:has(option[value='dark_blue']:checked) .nation-color-swatch {
+  background-color: #0000aa;
+}
+.nation-color-picker:has(option[value='dark_green']:checked) .nation-color-swatch {
+  background-color: #00aa00;
+}
+.nation-color-picker:has(option[value='dark_aqua']:checked) .nation-color-swatch {
+  background-color: #00aaaa;
+}
+.nation-color-picker:has(option[value='dark_red']:checked) .nation-color-swatch {
+  background-color: #aa0000;
+}
+.nation-color-picker:has(option[value='dark_purple']:checked) .nation-color-swatch {
+  background-color: #aa00aa;
+}
+.nation-color-picker:has(option[value='gold']:checked) .nation-color-swatch {
+  background-color: #ffaa00;
+}
+.nation-color-picker:has(option[value='gray']:checked) .nation-color-swatch {
+  background-color: #aaaaaa;
+}
+.nation-color-picker:has(option[value='dark_gray']:checked) .nation-color-swatch {
+  background-color: #555555;
+}
+.nation-color-picker:has(option[value='blue']:checked) .nation-color-swatch {
+  background-color: #5555ff;
+}
+.nation-color-picker:has(option[value='green']:checked) .nation-color-swatch {
+  background-color: #55ff55;
+}
+.nation-color-picker:has(option[value='aqua']:checked) .nation-color-swatch {
+  background-color: #55ffff;
+}
+.nation-color-picker:has(option[value='red']:checked) .nation-color-swatch {
+  background-color: #ff5555;
+}
+.nation-color-picker:has(option[value='light_purple']:checked) .nation-color-swatch {
+  background-color: #ff55ff;
+}
+.nation-color-picker:has(option[value='yellow']:checked) .nation-color-swatch {
+  background-color: #ffff55;
+}
+.nation-color-picker:has(option[value='white']:checked) .nation-color-swatch {
+  background-color: #ffffff;
+}
